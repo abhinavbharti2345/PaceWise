@@ -169,7 +169,7 @@ export function Dashboard() {
               {stats.moneyLeft < 0 ? `-${formatCurrency(Math.abs(stats.moneyLeft))}` : formatCurrency(stats.moneyLeft)}
             </h2>
             <p className="text-red-200 text-xs sm:text-sm mt-1 sm:mt-1.5 font-medium opacity-90 truncate">
-              of {formatCurrency(stats.totalIncoming)} total incoming
+              of {formatCurrency(stats.totalIncoming)} total budget
             </p>
             {toReceive > 0.005 && (
               <div className="mt-2 sm:mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 text-red-100 text-[10px] sm:text-xs font-semibold backdrop-blur-md shadow-sm max-w-full truncate">

@@ -15,6 +15,7 @@ import {
   AlertTriangle, 
   BookOpen, 
   ChevronRight, 
+  ChevronDown,
   Sparkles, 
   Settings as SettingsIcon,
   Sun,
@@ -44,6 +45,7 @@ export function Profile() {
   const [isSignOutConfirmOpen, setIsSignOutConfirmOpen] = useState(false);
   const [isDeleteDataModalOpen, setIsDeleteDataModalOpen] = useState(false);
   const [isDeleteAccountModalOpen, setIsDeleteAccountModalOpen] = useState(false);
+  const [showDangerZone, setShowDangerZone] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const {
@@ -580,44 +582,98 @@ export function Profile() {
         </div>
       </Card>
 
-      {/* Danger Zone */}
-      <Card className="border-red-200 dark:border-red-900/50">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <AlertTriangle size={18} className="text-red-500" />
-            <CardTitle className="text-base sm:text-lg text-red-600 dark:text-red-400">Danger Zone</CardTitle>
-          </div>
-        </CardHeader>
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="w-full sm:w-auto">
-              <p className="font-semibold text-base text-[var(--color-dark)]">Delete All My Data</p>
-              <p className="text-xs sm:text-sm text-[var(--color-gray-dark)] mt-0.5">Permanently remove your budgets, transactions, people and other PaceWise data. Your account remains active.</p>
+      {/* Danger Zone (Collapsible / Gated Section) */}
+      <Card className={cn(
+        "transition-all duration-200 border",
+        showDangerZone 
+          ? "border-red-300 dark:border-red-900/60 shadow-sm" 
+          : "border-[var(--color-gray-light)] hover:border-red-200 dark:hover:border-red-900/40"
+      )}>
+        <button
+          type="button"
+          onClick={() => setShowDangerZone(!showDangerZone)}
+          className="w-full flex items-center justify-between p-4 sm:p-5 text-left cursor-pointer select-none group"
+          aria-expanded={showDangerZone}
+        >
+          <div className="flex items-center gap-3">
+            <div className={cn(
+              "w-9 h-9 rounded-xl flex items-center justify-center transition-colors shrink-0",
+              showDangerZone 
+                ? "bg-red-500/10 text-red-600 dark:text-red-400" 
+                : "bg-[var(--color-surface-light)] text-[var(--color-gray-dark)] group-hover:text-red-500 group-hover:bg-red-500/10"
+            )}>
+              <AlertTriangle size={18} />
             </div>
-            <Button 
-              variant="outline" 
-              className="w-full sm:w-auto h-11 text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 hover:border-red-300 dark:hover:bg-red-900/20 font-bold shadow-sm whitespace-nowrap justify-center"
-              onClick={() => setIsDeleteDataModalOpen(true)}
-            >
-              Delete All My Data
-            </Button>
-          </div>
-
-          <hr className="border-red-100 dark:border-red-900/30" />
-
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="w-full sm:w-auto">
-              <p className="font-semibold text-base text-[var(--color-dark)]">Delete My Account</p>
-              <p className="text-xs sm:text-sm text-[var(--color-gray-dark)] mt-0.5">Permanently delete your PaceWise account and all associated data.</p>
+            <div>
+              <p className={cn(
+                "font-bold text-base transition-colors",
+                showDangerZone ? "text-red-600 dark:text-red-400" : "text-[var(--color-dark)] group-hover:text-red-600"
+              )}>
+                Danger Zone
+              </p>
+              <p className="text-xs text-[var(--color-gray-dark)] mt-0.5">
+                {showDangerZone 
+                  ? "Irreversible account and data deletion options" 
+                  : "Tap to reveal data wiping and account deletion options"}
+              </p>
             </div>
-            <Button 
-              className="w-full sm:w-auto h-11 bg-red-600 hover:bg-red-700 text-white font-bold shadow-sm whitespace-nowrap justify-center"
-              onClick={() => setIsDeleteAccountModalOpen(true)}
-            >
-              Delete My Account
-            </Button>
           </div>
-        </div>
+          
+          <div className="flex items-center gap-2 shrink-0 ml-2">
+            <span className={cn(
+              "text-xs font-semibold px-2.5 py-1 rounded-lg border transition-colors hidden sm:inline-block",
+              showDangerZone 
+                ? "bg-red-500/10 text-red-600 dark:text-red-400 border-red-200 dark:border-red-900/40" 
+                : "bg-[var(--color-surface-light)] text-[var(--color-gray-dark)] border-[var(--color-gray-light)] group-hover:border-red-200"
+            )}>
+              {showDangerZone ? "Hide Options" : "Show Options"}
+            </span>
+            <ChevronDown 
+              size={18} 
+              className={cn(
+                "text-[var(--color-gray-dark)] transition-transform duration-200",
+                showDangerZone && "rotate-180 text-red-500"
+              )} 
+            />
+          </div>
+        </button>
+
+        {showDangerZone && (
+          <div className="px-4 pb-5 sm:px-6 sm:pb-6 pt-2 space-y-5 border-t border-red-100 dark:border-red-900/30 animate-in fade-in duration-200">
+            <div className="p-3 bg-red-500/5 rounded-xl border border-red-200/50 dark:border-red-900/30 text-xs text-red-600 dark:text-red-400 font-medium">
+              ⚠️ <strong>Warning:</strong> Actions in this section are permanent and cannot be undone. Please proceed with caution.
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="w-full sm:w-auto">
+                <p className="font-semibold text-base text-[var(--color-dark)]">Delete All My Data</p>
+                <p className="text-xs sm:text-sm text-[var(--color-gray-dark)] mt-0.5">Permanently remove your budgets, transactions, people and other PaceWise data. Your account remains active.</p>
+              </div>
+              <Button 
+                variant="outline" 
+                className="w-full sm:w-auto h-11 text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 hover:border-red-300 dark:hover:bg-red-900/20 font-bold shadow-sm whitespace-nowrap justify-center"
+                onClick={() => setIsDeleteDataModalOpen(true)}
+              >
+                Delete All My Data
+              </Button>
+            </div>
+
+            <hr className="border-red-100 dark:border-red-900/30" />
+
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="w-full sm:w-auto">
+                <p className="font-semibold text-base text-[var(--color-dark)]">Delete My Account</p>
+                <p className="text-xs sm:text-sm text-[var(--color-gray-dark)] mt-0.5">Permanently delete your PaceWise account and all associated data.</p>
+              </div>
+              <Button 
+                className="w-full sm:w-auto h-11 bg-red-600 hover:bg-red-700 text-white font-bold shadow-sm whitespace-nowrap justify-center"
+                onClick={() => setIsDeleteAccountModalOpen(true)}
+              >
+                Delete My Account
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
 
       {/* Sign Out Modal */}
