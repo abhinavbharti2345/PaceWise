@@ -18,18 +18,19 @@ export function People() {
 
   // Positive balance means they owe us (To Receive)
   // Negative balance means we owe them (To Give)
-  const toReceive = people.filter(p => (p.balance || 0) > 0).reduce((sum, p) => sum + p.balance, 0);
-  const toGive = people.filter(p => (p.balance || 0) < 0).reduce((sum, p) => sum + Math.abs(p.balance), 0);
-  const netBalance = toReceive - toGive;
+  const toReceive = Math.round(people.filter(p => (p.balance || 0) >= 0.005).reduce((sum, p) => sum + p.balance, 0) * 100) / 100;
+  const toGive = Math.round(people.filter(p => (p.balance || 0) <= -0.005).reduce((sum, p) => sum + Math.abs(p.balance), 0) * 100) / 100;
+  const rawNetBalance = Math.round((toReceive - toGive) * 100) / 100;
+  const netBalance = Math.abs(rawNetBalance) < 0.005 ? 0 : rawNetBalance;
 
   const filteredPeople = people
     .filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => Math.abs(b.balance || 0) - Math.abs(a.balance || 0));
 
   const personTxs = transactions.filter(t => t.type === 'person');
-  const globalTotalBoughtForMe = personTxs
+  const globalTotalBoughtForMe = Math.round(personTxs
     .filter(t => t.direction === 'bought_for_me' && t.status !== 'settled')
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + t.amount, 0) * 100) / 100;
 
   const pureLentCash = personTxs
     .filter(t => t.direction === 'gave' && !t.isSettlement)
@@ -37,7 +38,7 @@ export function People() {
   const pureLentRepaid = personTxs
     .filter(t => t.direction === 'took' && t.isSettlement)
     .reduce((sum, t) => sum + t.amount, 0);
-  const globalTotalLent = Math.max(0, pureLentCash - pureLentRepaid);
+  const globalTotalLent = Math.max(0, Math.round((pureLentCash - pureLentRepaid) * 100) / 100);
 
   const pureBorrowedCash = personTxs
     .filter(t => t.direction === 'took' && !t.isSettlement)
@@ -45,7 +46,7 @@ export function People() {
   const pureBorrowedRepaid = personTxs
     .filter(t => t.direction === 'gave' && t.isSettlement && !t.isBoughtForMeSettlement)
     .reduce((sum, t) => sum + t.amount, 0);
-  const globalTotalBorrowed = Math.max(0, pureBorrowedCash - pureBorrowedRepaid);
+  const globalTotalBorrowed = Math.max(0, Math.round((pureBorrowedCash - pureBorrowedRepaid) * 100) / 100);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">

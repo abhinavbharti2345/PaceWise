@@ -6,7 +6,7 @@
  */
 
 export const formatNumber = (amount: number): string => {
-  if (isNaN(amount) || amount === null || amount === undefined) return '0';
+  if (amount === null || amount === undefined || !Number.isFinite(amount) || isNaN(amount)) return '0';
   return amount.toLocaleString('en-IN', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
@@ -14,7 +14,7 @@ export const formatNumber = (amount: number): string => {
 };
 
 export const formatCurrency = (amount: number, symbol: string = '₹'): string => {
-  if (isNaN(amount) || amount === null || amount === undefined) return `${symbol}0`;
+  if (amount === null || amount === undefined || !Number.isFinite(amount) || isNaN(amount)) return `${symbol}0`;
   const formatted = Math.abs(amount).toLocaleString('en-IN', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,

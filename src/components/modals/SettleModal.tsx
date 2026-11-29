@@ -22,8 +22,10 @@ export function SettleModal({ isOpen, onClose, person, transactionToSettle, defa
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
   const allCategories = getAllExpenseCategories(customCategories, hiddenCategories, categoryOrder);
   
-  const absBalance = Math.abs(person.balance);
-  const isPersonOwing = person.balance > 0; // Person owes user overall
+  const rawAbs = Math.abs(person.balance || 0);
+  const roundedAbs = Math.round(rawAbs * 100) / 100;
+  const absBalance = roundedAbs < 0.005 ? 0 : roundedAbs;
+  const isPersonOwing = (person.balance || 0) > 0.005; // Person owes user overall
 
   const boughtForMeItems = transactions.filter(
     t => t.personId === person.id && t.direction === 'bought_for_me' && t.status !== 'settled'
@@ -37,7 +39,7 @@ export function SettleModal({ isOpen, onClose, person, transactionToSettle, defa
   const pureLentRepaid = personTxs
     .filter(t => t.type === 'person' && t.direction === 'took' && t.isSettlement)
     .reduce((sum, t) => sum + t.amount, 0);
-  const totalLent = Math.max(0, pureLent - pureLentRepaid);
+  const totalLent = Math.max(0, Math.round((pureLent - pureLentRepaid) * 100) / 100);
 
   const pureBorrowed = personTxs
     .filter(t => t.type === 'person' && t.direction === 'took' && !t.isSettlement)
@@ -45,11 +47,11 @@ export function SettleModal({ isOpen, onClose, person, transactionToSettle, defa
   const pureBorrowedRepaid = personTxs
     .filter(t => t.type === 'person' && t.direction === 'gave' && t.isSettlement && !t.isBoughtForMeSettlement)
     .reduce((sum, t) => sum + t.amount, 0);
-  const totalBorrowed = Math.max(0, pureBorrowed - pureBorrowedRepaid);
+  const totalBorrowed = Math.max(0, Math.round((pureBorrowed - pureBorrowedRepaid) * 100) / 100);
 
-  const totalBoughtForMe = personTxs
+  const totalBoughtForMe = Math.max(0, Math.round(personTxs
     .filter(t => t.direction === 'bought_for_me' && t.status !== 'settled')
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + t.amount, 0) * 100) / 100);
   
   const [settlementMode, setSettlementMode] = useState<'general' | 'bought_for_me'>('general');
   const [settlementMethod, setSettlementMethod] = useState<'cash' | 'offset_debt'>('cash');
@@ -57,7 +59,13 @@ export function SettleModal({ isOpen, onClose, person, transactionToSettle, defa
   const [isCustomCategoryMode, setIsCustomCategoryMode] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('Groceries');
 
-  const [amount, setAmount] = useState(absBalance.toString());
+  const formatAmountInput = (val: number): string => {
+    const rounded = Math.round(val * 100) / 100;
+    if (!Number.isFinite(rounded) || isNaN(rounded) || rounded <= 0) return '';
+    return rounded.toString();
+  };
+
+  const [amount, setAmount] = useState(formatAmountInput(absBalance));
   const [isFullSettlement, setIsFullSettlement] = useState(true);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
@@ -70,7 +78,7 @@ export function SettleModal({ isOpen, onClose, person, transactionToSettle, defa
         setSelectedItemIds([transactionToSettle.id]);
         setIsCustomCategoryMode(false);
         setSelectedCategory(transactionToSettle.category || 'Groceries');
-        setAmount(transactionToSettle.amount.toString());
+        setAmount(formatAmountInput(transactionToSettle.amount));
         setIsFullSettlement(false);
         setSettlementMethod(person.balance > 0 ? 'offset_debt' : 'cash');
       } else if (defaultMode === 'bought_for_me' || (boughtForMeItems.length > 0 && totalBorrowed === 0 && person.balance <= 0)) {
@@ -79,8 +87,8 @@ export function SettleModal({ isOpen, onClose, person, transactionToSettle, defa
         const allIds = boughtForMeItems.map(t => t.id);
         setSelectedItemIds(allIds);
         setIsCustomCategoryMode(false);
-        const sum = boughtForMeItems.reduce((acc, t) => acc + t.amount, 0);
-        setAmount(sum > 0 ? sum.toString() : absBalance.toString());
+        const sum = Math.round(boughtForMeItems.reduce((acc, t) => acc + t.amount, 0) * 100) / 100;
+        setAmount(sum > 0 ? formatAmountInput(sum) : formatAmountInput(absBalance));
         setIsFullSettlement(sum === absBalance);
         setSettlementMethod(person.balance > 0 ? 'offset_debt' : 'cash');
       } else {
@@ -89,7 +97,7 @@ export function SettleModal({ isOpen, onClose, person, transactionToSettle, defa
         setSelectedItemIds([]);
         setIsCustomCategoryMode(false);
         setSelectedCategory('Groceries');
-        setAmount(absBalance.toString());
+        setAmount(formatAmountInput(absBalance));
         setIsFullSettlement(true);
         setSettlementMethod('cash');
       }
@@ -105,7 +113,7 @@ export function SettleModal({ isOpen, onClose, person, transactionToSettle, defa
   const handleSettleType = (full: boolean) => {
     setIsFullSettlement(full);
     if (full) {
-      setAmount(absBalance.toString());
+      setAmount(formatAmountInput(absBalance));
     } else {
       setAmount('');
     }
@@ -120,10 +128,10 @@ export function SettleModal({ isOpen, onClose, person, transactionToSettle, defa
       newSelected = [...selectedItemIds, itemId];
     }
     setSelectedItemIds(newSelected);
-    const sum = boughtForMeItems
+    const sum = Math.round(boughtForMeItems
       .filter(t => newSelected.includes(t.id))
-      .reduce((acc, t) => acc + t.amount, 0);
-    setAmount(sum > 0 ? sum.toString() : '');
+      .reduce((acc, t) => acc + t.amount, 0) * 100) / 100;
+    setAmount(sum > 0 ? formatAmountInput(sum) : '');
   };
 
   const handleToggleSelectAll = () => {
@@ -134,22 +142,22 @@ export function SettleModal({ isOpen, onClose, person, transactionToSettle, defa
     } else {
       const allIds = boughtForMeItems.map(t => t.id);
       setSelectedItemIds(allIds);
-      const sum = boughtForMeItems.reduce((acc, t) => acc + t.amount, 0);
-      setAmount(sum.toString());
+      const sum = Math.round(boughtForMeItems.reduce((acc, t) => acc + t.amount, 0) * 100) / 100;
+      setAmount(formatAmountInput(sum));
     }
   };
 
   const handleQuickLentClick = () => {
     setSettlementMode('general');
-    const val = person.balance > 0 ? person.balance : 0;
-    setAmount(val.toString());
+    const val = person.balance > 0.005 ? person.balance : 0;
+    setAmount(formatAmountInput(val));
     setIsFullSettlement(val === absBalance);
   };
 
   const handleQuickBorrowedClick = () => {
     setSettlementMode('general');
-    const val = person.balance < 0 ? Math.abs(person.balance) : 0;
-    setAmount(val.toString());
+    const val = person.balance < -0.005 ? Math.abs(person.balance) : 0;
+    setAmount(formatAmountInput(val));
     setIsFullSettlement(val === absBalance);
   };
 
@@ -158,7 +166,7 @@ export function SettleModal({ isOpen, onClose, person, transactionToSettle, defa
     setIsCustomCategoryMode(false);
     const allIds = boughtForMeItems.map(t => t.id);
     setSelectedItemIds(allIds);
-    setAmount(totalBoughtForMe.toString());
+    setAmount(formatAmountInput(totalBoughtForMe));
     setIsFullSettlement(false);
     setSettlementMethod(person.balance > 0 ? 'offset_debt' : 'cash');
   };
@@ -166,7 +174,12 @@ export function SettleModal({ isOpen, onClose, person, transactionToSettle, defa
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const numAmount = Number(amount);
-    if (!amount || isNaN(numAmount) || numAmount <= 0) {
+    if (!amount || isNaN(numAmount) || !Number.isFinite(numAmount) || numAmount <= 0) {
+      setError('Please enter a valid settlement amount');
+      return;
+    }
+    const cleanAmount = Math.round(numAmount * 100) / 100;
+    if (cleanAmount <= 0) {
       setError('Please enter a valid settlement amount');
       return;
     }

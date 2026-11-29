@@ -120,9 +120,11 @@ export const getBudgetDatesForDate = (date: Date) => {
 };
 
 export function calculatePersonBalance(personId: string, transactions: Transaction[]): number {
-  return transactions
+  const raw = transactions
     .filter(t => t.personId === personId && t.type === 'person')
     .reduce((sum, t) => sum + (t.direction === 'gave' ? t.amount : (t.direction === 'took' || t.direction === 'bought_for_me' ? -t.amount : 0)), 0);
+  const rounded = Math.round(raw * 100) / 100;
+  return Math.abs(rounded) < 0.005 ? 0 : rounded;
 }
 
 const { start: monthStart, end: monthEnd } = getBudgetDatesForDate(new Date());

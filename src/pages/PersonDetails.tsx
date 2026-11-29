@@ -92,9 +92,10 @@ export function PersonDetails() {
     .filter(t => t.personId === person.id && t.type === 'person' && t.direction === 'bought_for_me' && t.status !== 'settled')
     .reduce((sum, t) => sum + t.amount, 0);
 
-  const isOwedToUser = person.balance > 0;
-  const isUserOwing = person.balance < 0;
-  const isSettled = person.balance === 0;
+  const rawBalance = person.balance || 0;
+  const isOwedToUser = rawBalance >= 0.01;
+  const isUserOwing = rawBalance <= -0.01;
+  const isSettled = Math.abs(rawBalance) < 0.01;
 
   const handleDelete = () => {
     setIsDeleteConfirmOpen(true);

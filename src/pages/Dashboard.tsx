@@ -67,10 +67,10 @@ export function Dashboard() {
     let userCount = 0;
     for (const p of people) {
       const bal = p.balance || 0;
-      if (bal > 0) {
+      if (bal >= 0.005) {
         receive += bal;
         owingCount++;
-      } else if (bal < 0) {
+      } else if (bal <= -0.005) {
         give += Math.abs(bal);
         userCount++;
       }
@@ -114,7 +114,7 @@ export function Dashboard() {
     ? Math.min(100, Math.round((stats.spentToday / stats.todaysAvailable) * 100))
     : stats.spentToday > 0 ? 100 : 0;
 
-  const bufferDays = stats.baseDailyBudget > 0 
+  const bufferDays = stats.baseDailyBudget >= 0.01 
     ? (Math.abs(stats.carryForward) / stats.baseDailyBudget).toFixed(1) 
     : '0';
 
@@ -123,11 +123,11 @@ export function Dashboard() {
     ? `+${formatCurrency(paceDiff)}/d` 
     : `-${formatCurrency(Math.abs(paceDiff))}/d`;
 
-  const potentialRepaidPace = stats.daysRemaining > 0 && toReceive > 0 
+  const potentialRepaidPace = stats.daysRemaining > 0 && toReceive > 0.005 
     ? Math.max(0, (stats.moneyLeft + toReceive) / stats.daysRemaining) 
     : 0;
 
-  const settledDailyBoost = stats.daysRemaining > 0 && toReceive > 0
+  const settledDailyBoost = stats.daysRemaining > 0 && toReceive > 0.005
     ? toReceive / stats.daysRemaining
     : 0;
 
@@ -157,20 +157,26 @@ export function Dashboard() {
         {/* Money Left Hero Card */}
         <div className="lg:col-span-4 bg-gradient-to-br from-[#1c1c1e] via-[#2c1515] to-[#991b1b] rounded-3xl p-5 sm:p-6 text-white shadow-xl relative overflow-hidden flex flex-col justify-between min-h-[160px] sm:min-h-[220px]">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-red-200">Total Money Left</span>
+            <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-red-200">
+              {stats.moneyLeft < 0 ? 'Budget Deficit' : 'Total Money Left'}
+            </span>
             <span className="text-[10px] sm:text-xs font-semibold text-red-200 bg-black/30 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full backdrop-blur-sm">
               {stats.daysRemaining} days left
             </span>
           </div>
           <div className="my-3 sm:my-4">
-            <h2 className="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight leading-none truncate">{formatCurrency(stats.moneyLeft)}</h2>
+            <h2 className="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight leading-none truncate">
+              {stats.moneyLeft < 0 ? `-${formatCurrency(Math.abs(stats.moneyLeft))}` : formatCurrency(stats.moneyLeft)}
+            </h2>
             <p className="text-red-200 text-xs sm:text-sm mt-1 sm:mt-1.5 font-medium opacity-90 truncate">
               of {formatCurrency(stats.totalIncoming)} total incoming
             </p>
-            {toReceive > 0 && (
+            {toReceive > 0.005 && (
               <div className="mt-2 sm:mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 text-red-100 text-[10px] sm:text-xs font-semibold backdrop-blur-md shadow-sm max-w-full truncate">
                 <span className="text-amber-300 shrink-0 text-xs">⚡</span>
-                <span className="truncate">Effective: <strong className="text-white font-black">{formatCurrency(potentialTotalMoneyLeft)}</strong> <span className="opacity-75 text-[10px] hidden sm:inline">(+{formatCurrency(toReceive)})</span></span>
+                <span className="truncate">
+                  Effective: <strong className="text-white font-black">{potentialTotalMoneyLeft < 0 ? `-${formatCurrency(Math.abs(potentialTotalMoneyLeft))}` : formatCurrency(potentialTotalMoneyLeft)}</strong> <span className="opacity-75 text-[10px] hidden sm:inline">(+{formatCurrency(toReceive)})</span>
+                </span>
               </div>
             )}
           </div>
