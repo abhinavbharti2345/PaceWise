@@ -14,8 +14,8 @@ import { ReceiptPickerModal } from '../components/modals/ReceiptPickerModal';
 import { type Transaction } from '../features/budget/budgetEngine';
 import { useCurrentDate } from '../hooks/useCurrentDate';
 import { format } from 'date-fns';
-import { 
-  TrendingUp, 
+import {
+  TrendingUp,
   TrendingDown,
   ArrowRight,
   AlertTriangle,
@@ -40,7 +40,7 @@ export function Dashboard() {
   const customBillCategories = useStore((state) => state.customBillCategories) || [];
   const profile = useAuthStore((state) => state.profile);
   const user = useAuthStore((state) => state.user);
-  
+
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [isMoneyModalOpen, setIsMoneyModalOpen] = useState(false);
   const [isBillModalOpen, setIsBillModalOpen] = useState(false);
@@ -110,21 +110,21 @@ export function Dashboard() {
       .slice(0, 5);
   }, [transactions]);
 
-  const spentPercent = stats.todaysAvailable > 0 
+  const spentPercent = stats.todaysAvailable > 0
     ? Math.min(100, Math.round((stats.spentToday / stats.todaysAvailable) * 100))
     : stats.spentToday > 0 ? 100 : 0;
 
-  const bufferDays = stats.baseDailyBudget >= 0.01 
-    ? (Math.abs(stats.carryForward) / stats.baseDailyBudget).toFixed(1) 
+  const bufferDays = stats.baseDailyBudget >= 0.01
+    ? (Math.abs(stats.carryForward) / stats.baseDailyBudget).toFixed(1)
     : '0';
 
   const paceDiff = stats.remainingDailyPace - stats.baseDailyBudget;
-  const paceBoostFormatted = paceDiff >= 0 
-    ? `+${formatCurrency(paceDiff)}/d` 
+  const paceBoostFormatted = paceDiff >= 0
+    ? `+${formatCurrency(paceDiff)}/d`
     : `-${formatCurrency(Math.abs(paceDiff))}/d`;
 
-  const potentialRepaidPace = stats.daysRemaining > 0 && toReceive > 0.005 
-    ? Math.max(0, (stats.moneyLeft + toReceive) / stats.daysRemaining) 
+  const potentialRepaidPace = stats.daysRemaining > 0 && toReceive > 0.005
+    ? Math.max(0, (stats.moneyLeft + toReceive) / stats.daysRemaining)
     : 0;
 
   const settledDailyBoost = stats.daysRemaining > 0 && toReceive > 0.005
@@ -191,8 +191,8 @@ export function Dashboard() {
               <span>{heroProgressPercentage}%</span>
             </div>
             <div className="w-full bg-black/40 rounded-full h-1.5 sm:h-2 overflow-hidden backdrop-blur-sm">
-              <div 
-                className="bg-gradient-to-r from-red-400 to-white h-full rounded-full transition-all duration-1000" 
+              <div
+                className="bg-gradient-to-r from-red-400 to-white h-full rounded-full transition-all duration-1000"
                 style={{ width: `${heroProgressPercentage}%` }}
               />
             </div>
@@ -307,7 +307,7 @@ export function Dashboard() {
               </div>
 
               {/* Symmetrical 2-Column Footer */}
-              <div 
+              <div
                 className={cn(
                   "mt-3 sm:mt-6 pt-2.5 sm:pt-4 border-t flex items-end justify-between min-w-0",
                   stats.carryForward >= 0 ? "border-emerald-700/40" : "border-red-800/40"
@@ -357,28 +357,28 @@ export function Dashboard() {
         <div className="order-1 lg:order-1 lg:col-span-8 flex flex-col justify-between bg-[var(--color-bg-light)] border border-[var(--color-gray-light)] dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-sm lg:bg-transparent lg:border-none lg:p-0 lg:shadow-none">
           <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--color-gray-dark)]">Quick Actions</h3>
           <div className="grid grid-cols-4 gap-2 sm:gap-3">
-            <button 
+            <button
               onClick={() => setIsExpenseModalOpen(true)}
               className="flex flex-col items-center justify-center gap-2 py-3 px-2 rounded-2xl hover:bg-[var(--color-surface-light)] transition-all group border border-transparent hover:border-[var(--color-gray-light)]"
             >
               <IconBadge iconName="ArrowUpRight" color="red" className="group-hover:scale-110 scale-95 sm:scale-100 transition-transform" />
               <span className="text-[11px] sm:text-xs font-bold text-[var(--color-dark)] text-center leading-tight">Expense</span>
             </button>
-            <button 
+            <button
               onClick={() => setIsMoneyModalOpen(true)}
               className="flex flex-col items-center justify-center gap-2 py-3 px-2 rounded-2xl hover:bg-[var(--color-surface-light)] transition-all group border border-transparent hover:border-[var(--color-gray-light)]"
             >
               <IconBadge iconName="ArrowDownRight" color="green" className="group-hover:scale-110 scale-95 sm:scale-100 transition-transform" />
               <span className="text-[11px] sm:text-xs font-bold text-[var(--color-dark)] text-center leading-tight">Income</span>
             </button>
-            <button 
+            <button
               onClick={() => setIsBillModalOpen(true)}
               className="flex flex-col items-center justify-center gap-2 py-3 px-2 rounded-2xl hover:bg-[var(--color-surface-light)] transition-all group border border-transparent hover:border-[var(--color-gray-light)]"
             >
               <IconBadge iconName="CreditCard" color="red" className="group-hover:scale-110 scale-95 sm:scale-100 transition-transform" />
               <span className="text-[11px] sm:text-xs font-bold text-[var(--color-dark)] text-center leading-tight">Pay Bill</span>
             </button>
-            <button 
+            <button
               onClick={() => setIsPersonModalOpen(true)}
               className="flex flex-col items-center justify-center gap-2 py-3 px-2 rounded-2xl hover:bg-[var(--color-surface-light)] transition-all group border border-transparent hover:border-[var(--color-gray-light)]"
             >
@@ -506,9 +506,9 @@ export function Dashboard() {
               return (
                 <div key={t.id} className="py-3 flex items-center justify-between hover:bg-[var(--color-surface-light)] px-2 -mx-2 rounded-xl transition-colors gap-2">
                   <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                    <IconBadge 
-                      iconName={meta.icon} 
-                      color={meta.color} 
+                    <IconBadge
+                      iconName={meta.icon}
+                      color={meta.color}
                       className="scale-95 sm:scale-100 shrink-0"
                     />
                     <div className="min-w-0 flex-1">
@@ -639,10 +639,10 @@ export function Dashboard() {
         </div>
       </div>
 
-    {/* Modals */}
-      <AddExpenseModal 
-        isOpen={isExpenseModalOpen} 
-        onClose={() => setIsExpenseModalOpen(false)} 
+      {/* Modals */}
+      <AddExpenseModal
+        isOpen={isExpenseModalOpen}
+        onClose={() => setIsExpenseModalOpen(false)}
       />
       <AddMoneyModal
         isOpen={isMoneyModalOpen}
