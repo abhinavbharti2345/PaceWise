@@ -172,10 +172,15 @@ export function Dashboard() {
               of {formatCurrency(stats.totalIncoming)} total budget
             </p>
             {toReceive > 0.005 && (
-              <div className="mt-2 sm:mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 text-red-100 text-[10px] sm:text-xs font-semibold backdrop-blur-md shadow-sm max-w-full truncate">
+              <div className="mt-2 sm:mt-2.5 inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 text-red-100 text-[10px] sm:text-xs font-semibold backdrop-blur-md shadow-sm max-w-full">
                 <span className="text-amber-300 shrink-0 text-xs">⚡</span>
-                <span className="truncate">
-                  Effective: <strong className="text-white font-black">{potentialTotalMoneyLeft < 0 ? `-${formatCurrency(Math.abs(potentialTotalMoneyLeft))}` : formatCurrency(potentialTotalMoneyLeft)}</strong> <span className="opacity-75 text-[10px] hidden sm:inline">(+{formatCurrency(toReceive)})</span>
+                <span className="leading-tight">
+                  Effective: <strong className="text-white font-black">{potentialTotalMoneyLeft < 0 ? `-${formatCurrency(Math.abs(potentialTotalMoneyLeft))}` : formatCurrency(potentialTotalMoneyLeft)}</strong>{' '}
+                  <span className="opacity-85 font-medium">
+                    {stats.moneyLeft < 0 
+                      ? `(-${formatCurrency(Math.abs(stats.moneyLeft))} + ${formatCurrency(toReceive)})`
+                      : `(+${formatCurrency(toReceive)})`}
+                  </span>
                 </span>
               </div>
             )}
