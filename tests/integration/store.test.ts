@@ -998,7 +998,7 @@ describe('Hardening & Cascade Deletion Logic', () => {
       const statsAfter = calculateBudget(
         useStore.getState().config,
         useStore.getState().transactions,
-        '2026-11-16'
+        getLocalDateString(new Date())
       );
       expect(statsAfter.spentToday).toBe(50);
       expect(statsAfter.moneyLeft).toBe(2977);
@@ -1050,7 +1050,7 @@ describe('Hardening & Cascade Deletion Logic', () => {
       const stats = calculateBudget(
         useStore.getState().config,
         useStore.getState().transactions,
-        '2026-11-16'
+        getLocalDateString(new Date())
       );
       expect(stats.spentToday).toBe(200);
       expect(stats.moneyLeft).toBe(4400); // 5000 - 600

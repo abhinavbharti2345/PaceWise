@@ -51,10 +51,12 @@ export interface BudgetStats {
   totalDays: number;
   daysPassed: number;
   effectiveTotalBudget: number;
+  totalIncoming: number;
   totalAddedMoney: number;
   totalBills: number;
   isOverspent: boolean;
   progressPercentage: number;
+  incomingProgressPercentage: number;
   totalDiscretionarySpent: number;
   zeroSpendDays: number;
   dailyStats: DailyBudgetStat[];
@@ -153,8 +155,9 @@ export function calculateBudget(
 
   const totalNetPersonCashFlow = netPersonCashFlowUpToYesterday + netPersonCashFlowToday;
 
-  // 1. Effective Total Budget
-  const effectiveTotalBudget = safeTotalMoney + totalAddedMoney - totalBills + totalNetPersonCashFlow;
+  // 1. Effective Total Budget & Total Incoming Funds
+  const totalIncoming = safeTotalMoney + totalAddedMoney;
+  const effectiveTotalBudget = totalIncoming - totalBills + totalNetPersonCashFlow;
 
   // 2. Daily Base Distribution
   // Starting base incorporates total initial money + total income across the full month.
@@ -230,6 +233,10 @@ export function calculateBudget(
     progressPercentage = 0; // If they have absolutely nothing, they have 0% left
   }
 
+  // Hero card progress bar percentage against total incoming funds
+  const incomingProgressPercentage =
+    totalIncoming > 0 ? Math.max(0, Math.min(100, Math.round((moneyLeft / totalIncoming) * 100))) : 0;
+
   // 7. Discretionary Specifics
   const totalDiscretionarySpent = normalExpensesUpToYesterday + spentToday;
   
@@ -283,10 +290,12 @@ export function calculateBudget(
     totalDays,
     daysPassed,
     effectiveTotalBudget,
+    totalIncoming,
     totalAddedMoney,
     totalBills,
     isOverspent,
     progressPercentage,
+    incomingProgressPercentage,
     totalDiscretionarySpent,
     zeroSpendDays,
     dailyStats,

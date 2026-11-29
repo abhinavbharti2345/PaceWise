@@ -81,3 +81,57 @@ Immediately upon modifying or verifying code:
      npm run build     # TypeScript & Vite must pass with 0 errors
      npx vitest run    # All test suites must pass 100%
      ```
+
+---
+
+## 6. Agent Trigger Matrix & Handoff Flow (When to Prompt Which Agent)
+
+Follow this clear dispatch guide to know exactly which agent to trigger at each stage of a task:
+
+### The Standard Development Lifecycle
+
+```text
+               [User Task / Feature Request]
+                             │
+            ┌────────────────┴────────────────┐
+            ▼                                 ▼
+   [Data / Engine Change]            [Pure UI / Styling Fix]
+            │                                 │
+     (1) Prompt Agent-2               (1) Prompt Agent-3
+   (Backend, Store, Engine)             (Views, Modals, CSS)
+            │                                 │
+            ▼                                 ▼
+     (2) Prompt Agent-3                (2) Prompt Agent-5
+   (Connect UI to new engine)             (Run Test Suites)
+            │                                 │
+            └────────────────┬────────────────┘
+                             │ (If Android native changes involved)
+                             ├──────────────────────────┐
+                             ▼                          ▼
+                      (3) Prompt Agent-5         (3) Prompt Agent-4
+                      (QA & Vitest Tests)       (Capacitor / Android Java)
+                             │                          │
+                             └────────────┬─────────────┘
+                                          ▼
+                                   (4) Prompt Agent-1
+                             (Bump SemVer, Compile Release APK)
+```
+
+### Quick Trigger Matrix
+
+| Task / Scenario | Who to Prompt First | Who to Prompt Next | Hand-off Condition |
+|---|---|---|---|
+| **Calculation / Math / Store Change** (e.g. Budget Total, Split formulas) | **Agent-2** (Backend & Sync) | **Agent-3** $\rightarrow$ **Agent-5** | Agent-2 posts `Status: VERIFIED` in `AGENT_2_BACKEND_SYNC.md` with new exported fields |
+| **New Database Table / Supabase Migration** | **Agent-2** (Backend & Sync) | **Agent-3** $\rightarrow$ **Agent-5** | Agent-2 applies migration and adds offline sync queue handler |
+| **UI Polish / Redesign / CSS / Modal Fix** (e.g. Button layout, colors) | **Agent-3** (Frontend UI) | **Agent-5** (QA) | Agent-3 confirms `npm run build` passes with 0 errors |
+| **Android Permissions / Java Plugins / Native Updater** | **Agent-4** (Android Native) | **Agent-5** $\rightarrow$ **Agent-1** | Agent-4 confirms `gradlew assembleRelease` compiles cleanly |
+| **Test Suite Maintenance / Regression Verification** | **Agent-5** (QA) | **Agent-1** (Lead) | All 76+ tests pass green (`npx vitest run`) |
+| **New Release Tag / APK Build / Version Bump (`1.2.x`)** | **Agent-1** (Lead Orchestrator) | User (publish release) | All upstream tests pass; Agent-1 cuts new release files |
+
+### When to Transition Between Agents
+1. **Never prompt two agents to edit simultaneously**: Run them sequentially in pipeline order.
+2. **Check the Blackboard Before Calling the Next Agent**:
+   - Open `agent_talk/AGENT_<Current>.md`.
+   - Verify `Status: VERIFIED` and check `Message to @Agent-<Next>`.
+   - Once verified, feed the corresponding starter prompt to the next agent.
+

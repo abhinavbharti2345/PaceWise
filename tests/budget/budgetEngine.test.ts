@@ -222,4 +222,87 @@ describe('budgetEngine', () => {
       expect(stats.todaysAvailable).toBeCloseTo(852.56, 1);
     });
   });
+
+  describe('Total Incoming & Incoming Progress Percentage', () => {
+    it('sets totalIncoming equal to safeTotalMoney + totalAddedMoney', () => {
+      const config: BudgetConfig = {
+        totalMoney: 5000,
+        startDate: '2026-08-01',
+        endDate: '2026-08-30'
+      };
+      const transactions: Transaction[] = [
+        { id: 'i1', type: 'income', amount: 1200, date: '2026-08-02' },
+        { id: 'i2', type: 'income', amount: 300, date: '2026-08-10' },
+        { id: 'i-outside', type: 'income', amount: 999, date: '2026-07-31' }
+      ];
+
+      const stats = calculateBudget(config, transactions, '2026-08-10');
+      expect(stats.totalAddedMoney).toBe(1500);
+      expect(stats.totalIncoming).toBe(6500);
+
+      // Negative totalMoney is sanitized to 0 for safeTotalMoney
+      const negativeStats = calculateBudget(
+        { totalMoney: -500, startDate: '2026-08-01', endDate: '2026-08-30' },
+        [{ id: 'i3', type: 'income', amount: 400, date: '2026-08-01' }],
+        '2026-08-01'
+      );
+      expect(negativeStats.totalAddedMoney).toBe(400);
+      expect(negativeStats.totalIncoming).toBe(400);
+    });
+
+    it('keeps totalIncoming stable when bills or lending transactions are added', () => {
+      const config: BudgetConfig = {
+        totalMoney: 5000,
+        startDate: '2026-08-01',
+        endDate: '2026-08-30'
+      };
+      const incomeTx: Transaction = { id: 'i1', type: 'income', amount: 1000, date: '2026-08-01' };
+
+      const baseline = calculateBudget(config, [incomeTx], '2026-08-05');
+      expect(baseline.totalIncoming).toBe(6000);
+
+      const billTx: Transaction = { id: 'b1', type: 'bill', amount: 1500, date: '2026-08-02' };
+      const lendTx: Transaction = { id: 'p1', type: 'person', direction: 'gave', amount: 1000, date: '2026-08-03', personId: 'friend-1' };
+
+      const afterBillsAndLending = calculateBudget(config, [incomeTx, billTx, lendTx], '2026-08-05');
+
+      // Denominator stability: totalIncoming must NOT decrease
+      expect(afterBillsAndLending.totalIncoming).toBe(6000);
+      expect(afterBillsAndLending.effectiveTotalBudget).toBe(3500);
+      expect(afterBillsAndLending.moneyLeft).toBe(3500);
+    });
+
+    it('computes incomingProgressPercentage against totalIncoming and clamps to [0, 100]', () => {
+      const config: BudgetConfig = {
+        totalMoney: 4000,
+        startDate: '2026-08-01',
+        endDate: '2026-08-30'
+      };
+      const transactions: Transaction[] = [
+        { id: 'i1', type: 'income', amount: 1000, date: '2026-08-01' }, // totalIncoming = 5000
+        { id: 'b1', type: 'bill', amount: 1000, date: '2026-08-01' },   // moneyLeft = 4000
+        { id: 'e1', type: 'expense', amount: 1500, date: '2026-08-02' } // moneyLeft = 2500
+      ];
+
+      const stats = calculateBudget(config, transactions, '2026-08-02');
+      expect(stats.totalIncoming).toBe(5000);
+      expect(stats.moneyLeft).toBe(2500);
+      expect(stats.incomingProgressPercentage).toBe(50);
+
+      // Zero totalIncoming yields 0%
+      const zeroStats = calculateBudget({ totalMoney: 0, startDate: '2026-08-01', endDate: '2026-08-30' }, [], '2026-08-01');
+      expect(zeroStats.totalIncoming).toBe(0);
+      expect(zeroStats.incomingProgressPercentage).toBe(0);
+
+      // Borrowing pushes moneyLeft above totalIncoming -> clamped to 100%
+      const borrowedStats = calculateBudget(
+        config,
+        [{ id: 'b-in', type: 'person', direction: 'took', amount: 1000, date: '2026-08-01', personId: 'friend-1' }],
+        '2026-08-01'
+      );
+      expect(borrowedStats.totalIncoming).toBe(4000);
+      expect(borrowedStats.moneyLeft).toBe(5000);
+      expect(borrowedStats.incomingProgressPercentage).toBe(100);
+    });
+  });
 });

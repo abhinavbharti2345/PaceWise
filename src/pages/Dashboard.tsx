@@ -134,6 +134,7 @@ export function Dashboard() {
   const potentialRepaidTodaysLeft = Math.max(0, (stats.todaysAvailable + settledDailyBoost) - stats.spentToday);
 
   const potentialTotalMoneyLeft = stats.moneyLeft + toReceive;
+  const heroProgressPercentage = stats.incomingProgressPercentage ?? stats.progressPercentage;
 
   const displayName = profile?.displayName
     || user?.user_metadata?.full_name
@@ -164,7 +165,7 @@ export function Dashboard() {
           <div className="my-3 sm:my-4">
             <h2 className="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight leading-none truncate">{formatCurrency(stats.moneyLeft)}</h2>
             <p className="text-red-200 text-xs sm:text-sm mt-1 sm:mt-1.5 font-medium opacity-90 truncate">
-              of {formatCurrency(stats.effectiveTotalBudget)} total budget
+              of {formatCurrency(stats.totalIncoming)} total incoming
             </p>
             {toReceive > 0 && (
               <div className="mt-2 sm:mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 text-red-100 text-[10px] sm:text-xs font-semibold backdrop-blur-md shadow-sm max-w-full truncate">
@@ -176,12 +177,12 @@ export function Dashboard() {
           <div>
             <div className="flex justify-between text-[10px] sm:text-[11px] text-red-200 font-semibold mb-1 sm:mb-1.5">
               <span>Remaining Budget</span>
-              <span>{stats.progressPercentage}%</span>
+              <span>{heroProgressPercentage}%</span>
             </div>
             <div className="w-full bg-black/40 rounded-full h-1.5 sm:h-2 overflow-hidden backdrop-blur-sm">
               <div 
                 className="bg-gradient-to-r from-red-400 to-white h-full rounded-full transition-all duration-1000" 
-                style={{ width: `${stats.progressPercentage}%` }}
+                style={{ width: `${heroProgressPercentage}%` }}
               />
             </div>
           </div>

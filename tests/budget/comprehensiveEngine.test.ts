@@ -74,4 +74,28 @@ describe('Comprehensive Budget & Debt Calculations', () => {
     expect(stats.spentToday).toBe(150);
     expect(stats.isOverspent).toBe(true);
   });
+
+  it('maintains totalIncoming denominator stability across income, bills, lending, and expenses', () => {
+    const config: BudgetConfig = {
+      totalMoney: 6000,
+      startDate: '2026-08-01',
+      endDate: '2026-08-30'
+    };
+
+    const transactions: Transaction[] = [
+      { id: '1', type: 'income', amount: 2000, date: '2026-08-01' }, // totalIncoming = 8000
+      { id: '2', type: 'bill', amount: 1000, date: '2026-08-01' },   // effectiveTotalBudget = 7000
+      { id: '3', type: 'person', direction: 'gave', amount: 1000, date: '2026-08-02', personId: 'p1' }, // moneyLeft = 6000
+      { id: '4', type: 'expense', amount: 2000, date: '2026-08-02' } // moneyLeft = 4000
+    ];
+
+    const stats = calculateBudget(config, transactions, '2026-08-02');
+
+    // totalIncoming = safeTotalMoney (6000) + totalAddedMoney (2000) = 8000 (unaffected by bills or lending)
+    expect(stats.totalAddedMoney).toBe(2000);
+    expect(stats.totalIncoming).toBe(8000);
+    expect(stats.moneyLeft).toBe(4000);
+    // 4000 / 8000 = 50%
+    expect(stats.incomingProgressPercentage).toBe(50);
+  });
 });
