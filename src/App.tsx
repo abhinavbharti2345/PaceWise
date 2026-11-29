@@ -2,6 +2,8 @@ import { useEffect, Component, lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { supabase } from './lib/supabase';
 import { AppLayout } from './components/layout/AppLayout';
 import { Dashboard } from './pages/Dashboard';
 import { useStore } from './store/useStore';
@@ -94,6 +96,36 @@ function AppContent() {
 
   useEffect(() => {
     checkAuthStatus();
+  }, [checkAuthStatus]);
+
+  // Handle native deep link callbacks (e.g. Google OAuth redirect on Android)
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    let isMounted = true;
+    const handleUrlOpen = async ({ url }: { url: string }) => {
+      if (url.includes('auth-callback') || url.includes('access_token') || url.includes('#')) {
+        const hash = url.split('#')[1] || url.split('?')[1];
+        if (hash) {
+          const params = new URLSearchParams(hash);
+          const accessToken = params.get('access_token');
+          const refreshToken = params.get('refresh_token');
+          if (accessToken && refreshToken && isMounted) {
+            await supabase.auth.setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken,
+            });
+            await checkAuthStatus();
+          }
+        }
+      }
+    };
+
+    const listenerPromise = CapApp.addListener('appUrlOpen', handleUrlOpen);
+    return () => {
+      isMounted = false;
+      listenerPromise.then(l => l.remove()).catch(() => {});
+    };
   }, [checkAuthStatus]);
 
   useEffect(() => {
