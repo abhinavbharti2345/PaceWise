@@ -104,22 +104,35 @@ function AppContent() {
 
     let isMounted = true;
     const handleUrlOpen = async ({ url }: { url: string }) => {
-      if (url.includes('auth-callback') || url.includes('access_token') || url.includes('#')) {
-        const hash = url.split('#')[1] || url.split('?')[1];
-        if (hash) {
-          const params = new URLSearchParams(hash);
-          const accessToken = params.get('access_token');
-          const refreshToken = params.get('refresh_token');
-          if (accessToken && refreshToken && isMounted) {
-            await supabase.auth.setSession({
-              access_token: accessToken,
-              refresh_token: refreshToken,
-            });
-            await checkAuthStatus();
-          }
+      if (url.includes('auth-callback') || url.includes('access_token') || url.includes('code=')) {
+        const queryPart = url.includes('?') ? url.split('?')[1].split('#')[0] : '';
+        const hashPart = url.includes('#') ? url.split('#')[1] : '';
+        const queryParams = new URLSearchParams(queryPart);
+        const hashParams = new URLSearchParams(hashPart);
+
+        const code = queryParams.get('code') || hashParams.get('code');
+        const accessToken = hashParams.get('access_token') || queryParams.get('access_token');
+        const refreshToken = hashParams.get('refresh_token') || queryParams.get('refresh_token');
+
+        if (code && isMounted) {
+          await supabase.auth.exchangeCodeForSession(code);
+          await checkAuthStatus();
+        } else if (accessToken && refreshToken && isMounted) {
+          await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          await checkAuthStatus();
         }
       }
     };
+
+    // Handle cold-start deep link if OS killed app while browser was open
+    CapApp.getLaunchUrl().then((launch) => {
+      if (launch?.url) {
+        handleUrlOpen({ url: launch.url });
+      }
+    }).catch(() => {});
 
     const listenerPromise = CapApp.addListener('appUrlOpen', handleUrlOpen);
     return () => {
