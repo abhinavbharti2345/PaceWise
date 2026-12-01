@@ -23,10 +23,23 @@ export interface Person {
   balance: number; // positive = they owe user (To Receive), negative = user owes them (To Give)
 }
 
+export type NoteColor = 'default' | 'amber' | 'blue' | 'emerald' | 'rose';
+
+export interface Note {
+  id: string;
+  title: string;
+  content: string;
+  color: NoteColor;
+  isPinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface AppState {
   config: BudgetConfig;
   transactions: Transaction[];
   people: Person[];
+  notes: Note[];
   pendingSyncQueue: SyncQueueItem[];
   customCategories: CategoryMeta[];
   customBillCategories?: CategoryMeta[];
@@ -64,6 +77,12 @@ interface AppState {
   addPerson: (person: Omit<Person, 'id'>) => string;
   deletePerson: (id: string) => void;
   updatePersonBalance: (personId: string, amountChange: number) => void;
+
+  // Standalone Notes actions (decoupled from budget & transactions)
+  addNote: (note: { title: string; content: string; color?: NoteColor; isPinned?: boolean }) => string;
+  updateNote: (id: string, updates: Partial<Pick<Note, 'title' | 'content' | 'color' | 'isPinned'>>) => void;
+  deleteNote: (id: string) => void;
+  togglePinNote: (id: string) => void;
   
   // High-level flows
   recordPersonTransaction: (params: {
@@ -164,6 +183,7 @@ export const storePersistConfig = {
     categoryOrder: state.categoryOrder,
     billCategoryOrder: state.billCategoryOrder,
     incomeCategoryOrder: state.incomeCategoryOrder,
+    notes: state.notes || [],
     pendingSyncQueue: state.pendingSyncQueue || [],
   }),
 };
@@ -224,6 +244,7 @@ export const useStore = create<AppState>()(
       config: defaultConfig,
       transactions: [],
       people: [],
+      notes: [],
       pendingSyncQueue: [],
       customCategories: [],
       customBillCategories: [],
@@ -1193,6 +1214,88 @@ export const useStore = create<AppState>()(
         }
       },
       
+      addNote: (noteInput) => {
+        const user = useAuthStore.getState().user;
+        const id = generateId();
+        const now = new Date().toISOString();
+        const newNote: Note = {
+          id,
+          title: noteInput.title.trim(),
+          content: noteInput.content,
+          color: noteInput.color || 'default',
+          isPinned: !!noteInput.isPinned,
+          createdAt: now,
+          updatedAt: now,
+        };
+
+        set((state) => ({
+          notes: [newNote, ...(state.notes || [])],
+        }));
+
+        if (user?.id) {
+          dispatchCloudSync('insert', 'notes', id, {
+            id,
+            user_id: user.id,
+            title: newNote.title,
+            content: newNote.content,
+            color: newNote.color,
+            is_pinned: newNote.isPinned,
+            created_at: newNote.createdAt,
+            updated_at: newNote.updatedAt,
+          });
+        }
+
+        return id;
+      },
+
+      updateNote: (id, updates) => {
+        const user = useAuthStore.getState().user;
+        const now = new Date().toISOString();
+
+        set((state) => ({
+          notes: (state.notes || []).map((n) =>
+            n.id === id
+              ? {
+                  ...n,
+                  ...updates,
+                  title: updates.title !== undefined ? updates.title.trim() : n.title,
+                  updatedAt: now,
+                }
+              : n
+          ),
+        }));
+
+        if (user?.id) {
+          const payload: Record<string, any> = { updated_at: now };
+          if (updates.title !== undefined) payload.title = updates.title.trim();
+          if (updates.content !== undefined) payload.content = updates.content;
+          if (updates.color !== undefined) payload.color = updates.color;
+          if (updates.isPinned !== undefined) payload.is_pinned = updates.isPinned;
+
+          dispatchCloudSync('update', 'notes', `note_upd_${id}`, payload, {
+            id,
+            user_id: user.id,
+          });
+        }
+      },
+
+      deleteNote: (id) => {
+        const user = useAuthStore.getState().user;
+        set((state) => ({
+          notes: (state.notes || []).filter((n) => n.id !== id),
+        }));
+
+        if (user?.id) {
+          dispatchCloudSync('delete', 'notes', id, null, { id, user_id: user.id });
+        }
+      },
+
+      togglePinNote: (id) => {
+        const target = (get().notes || []).find((n) => n.id === id);
+        if (!target) return;
+        get().updateNote(id, { isPinned: !target.isPinned });
+      },
+
       clearAllData: () => set({
         config: {
           totalMoney: 0,
@@ -1203,6 +1306,7 @@ export const useStore = create<AppState>()(
         },
         transactions: [],
         people: [],
+        notes: [],
         pendingSyncQueue: [],
         customCategories: [],
         customBillCategories: [],
@@ -1218,6 +1322,7 @@ export const useStore = create<AppState>()(
         config: defaultConfig, 
         transactions: [], 
         people: [],
+        notes: [],
         pendingSyncQueue: [],
         customCategories: [],
         customBillCategories: [],

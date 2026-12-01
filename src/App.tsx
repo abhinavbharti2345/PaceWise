@@ -25,6 +25,7 @@ const Guide = lazy(() => import('./pages/Guide').then(m => ({ default: m.Guide }
 const Categories = lazy(() => import('./pages/Categories').then(m => ({ default: m.Categories })));
 const Groups = lazy(() => import('./pages/Groups').then(m => ({ default: m.Groups })));
 const GroupDetails = lazy(() => import('./pages/GroupDetails').then(m => ({ default: m.GroupDetails })));
+const Notes = lazy(() => import('./pages/Notes').then(m => ({ default: m.Notes })));
 
 // ── Error Boundary ───────────────────────────────────────────────────
 interface ErrorBoundaryProps {
@@ -205,6 +206,7 @@ function AppContent() {
           <Route path="categories" element={<Categories />} />
           <Route path="profile" element={<Profile />} />
           <Route path="guide" element={<Guide />} />
+          <Route path="notes" element={<Notes />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

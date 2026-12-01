@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../store/useAuthStore';
 import { useStore, calculatePersonBalance } from '../store/useStore';
 import type { BudgetConfig, Transaction } from '../features/budget/budgetEngine';
-import type { Person } from '../store/useStore';
+import type { Person, Note } from '../store/useStore';
 import { getIsOnline, subscribeNetworkStatus } from '../hooks/useNetworkStatus';
 
 /**
@@ -234,11 +234,12 @@ export function useSupabaseSync() {
         }
 
         console.log('[PaceWise Sync] fetching cloud data in parallel');
-        // ── 2, 3, 4. Fetch budget config, people, and transactions concurrently ──────────
+        // ── 2, 3, 4, 5. Fetch budget config, people, transactions, and notes concurrently ──────────
         const [
           { data: configData, error: configError },
           { data: peopleData, error: peopleError },
-          { data: txData, error: txError }
+          { data: txData, error: txError },
+          { data: notesData, error: notesError }
         ] = await Promise.all([
           supabase
             .from('budget_configs')
@@ -254,7 +255,13 @@ export function useSupabaseSync() {
             .from('transactions')
             .select('id, type, amount, date, category, reason, source, person_id, person_name, direction, is_settlement, is_bought_for_me_settlement, payment_method, note, status')
             .eq('user_id', user.id)
-            .order('date', { ascending: false })
+            .order('date', { ascending: false }),
+          supabase
+            .from('notes')
+            .select('id, title, content, color, is_pinned, created_at, updated_at')
+            .eq('user_id', user.id)
+            .order('is_pinned', { ascending: false })
+            .order('updated_at', { ascending: false })
         ]);
 
         if (configError && configError.code !== 'PGRST116') {
@@ -265,6 +272,9 @@ export function useSupabaseSync() {
         }
         if (txError) {
           console.error('[PaceWise Sync] ERROR fetching transactions:', txError);
+        }
+        if (notesError && notesError.code !== '42P01') {
+          console.warn('[PaceWise Sync] WARNING fetching notes:', notesError);
         }
 
         if (useAuthStore.getState().user?.id !== user.id) return;
@@ -352,9 +362,34 @@ export function useSupabaseSync() {
           ...txs.filter((t) => !uncommittedTxs.some((local) => local.id === t.id)),
         ];
 
+        // Merge cloud notes with any uncommitted local notes
+        const currentLocalNotes = useStore.getState().notes || [];
+        const pendingNoteInsertIds = new Set(
+          pendingQueue
+            .filter((q) => q.table === 'notes' && q.action === 'insert')
+            .map((q) => q.id)
+        );
+        const uncommittedNotes = currentLocalNotes.filter((n) => pendingNoteInsertIds.has(n.id));
+        const cloudNotes: Note[] = (notesData || []).map((n: any) => ({
+          id: n.id,
+          title: n.title || '',
+          content: n.content || '',
+          color: n.color || 'default',
+          isPinned: !!n.is_pinned,
+          createdAt: n.created_at,
+          updatedAt: n.updated_at,
+        }));
+        const combinedNotes = notesError
+          ? currentLocalNotes
+          : [
+              ...uncommittedNotes,
+              ...cloudNotes.filter((n) => !uncommittedNotes.some((local) => local.id === n.id)),
+            ];
+
         useStore.setState({
           people: peopleList,
           transactions: combinedTxs,
+          notes: combinedNotes,
         });
 
         // ── 6. Mark hydration complete & flush queued operations ──────
@@ -498,6 +533,7 @@ export async function deleteAllUserData() {
   const tables: Array<{ table: string; column: string }> = [
     { table: 'transactions',  column: 'user_id' },
     { table: 'people',        column: 'user_id' },
+    { table: 'notes',         column: 'user_id' },
     { table: 'budget_configs', column: 'user_id' },
     { table: 'profiles',      column: 'id' },
   ];

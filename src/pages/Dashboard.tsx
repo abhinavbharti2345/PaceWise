@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { useStore } from '../store/useStore';
+import { useStore, type Note } from '../store/useStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { calculateBudget } from '../features/budget/budgetEngine';
 import { IconBadge } from '../components/ui/IconBadge';
@@ -9,6 +9,7 @@ import { AddExpenseModal } from '../components/modals/AddExpenseModal';
 import { AddMoneyModal } from '../components/modals/AddMoneyModal';
 import { AddBillModal } from '../components/modals/AddBillModal';
 import { AddPersonModal } from '../components/modals/AddPersonModal';
+import { NoteModal } from '../components/modals/NoteModal';
 import { ReceiptModal } from '../components/modals/ReceiptModal';
 import { ReceiptPickerModal } from '../components/modals/ReceiptPickerModal';
 import { type Transaction } from '../features/budget/budgetEngine';
@@ -23,7 +24,10 @@ import {
   ArrowRightLeft,
   CreditCard,
   Camera,
-  Receipt
+  Receipt,
+  StickyNote,
+  Plus,
+  Pin
 } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { getCategoryMeta } from '../utils/categoryHelpers';
@@ -35,6 +39,7 @@ export function Dashboard() {
   const transactions = useStore((state) => state.transactions);
   const updateTransaction = useStore((state) => state.updateTransaction);
   const people = useStore((state) => state.people);
+  const notes = useStore((state) => state.notes) || [];
   const pendingSyncQueue = useStore((state) => state.pendingSyncQueue) || [];
   const customCategories = useStore((state) => state.customCategories);
   const customBillCategories = useStore((state) => state.customBillCategories) || [];
@@ -45,6 +50,18 @@ export function Dashboard() {
   const [isMoneyModalOpen, setIsMoneyModalOpen] = useState(false);
   const [isBillModalOpen, setIsBillModalOpen] = useState(false);
   const [isPersonModalOpen, setIsPersonModalOpen] = useState(false);
+  const [isQuickFabOpen, setIsQuickFabOpen] = useState(false);
+  const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  const [editingNote, setEditingNote] = useState<Note | null>(null);
+
+  const previewNotes = useMemo(() => {
+    return [...notes]
+      .sort((a, b) => {
+        if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+      })
+      .slice(0, 3);
+  }, [notes]);
   const [activeReceiptTx, setActiveReceiptTx] = useState<Transaction | null>(null);
   const [pickerTx, setPickerTx] = useState<Transaction | null>(null);
 
@@ -177,7 +194,7 @@ export function Dashboard() {
                 <span className="leading-tight">
                   Effective: <strong className="text-white font-black">{potentialTotalMoneyLeft < 0 ? `-${formatCurrency(Math.abs(potentialTotalMoneyLeft))}` : formatCurrency(potentialTotalMoneyLeft)}</strong>{' '}
                   <span className="opacity-85 font-medium">
-                    {stats.moneyLeft < 0 
+                    {stats.moneyLeft < 0
                       ? `(-${formatCurrency(Math.abs(stats.moneyLeft))} + ${formatCurrency(toReceive)})`
                       : `(+${formatCurrency(toReceive)})`}
                   </span>
@@ -353,39 +370,99 @@ export function Dashboard() {
 
       {/* Lower Section Grid with Responsive Mobile/Desktop Ordering */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 xl:gap-10 pt-2 items-stretch">
-        {/* 1. Quick Actions (Mobile: 1st | Desktop: Top Left Col 8) */}
+        {/* 1. Standalone Notes Scratchpad (Mobile: 1st | Desktop: Top Left Col 8) */}
         <div className="order-1 lg:order-1 lg:col-span-8 flex flex-col justify-between bg-[var(--color-bg-light)] border border-[var(--color-gray-light)] dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-sm lg:bg-transparent lg:border-none lg:p-0 lg:shadow-none">
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--color-gray-dark)]">Quick Actions</h3>
-          <div className="grid grid-cols-4 gap-2 sm:gap-3">
-            <button
-              onClick={() => setIsExpenseModalOpen(true)}
-              className="flex flex-col items-center justify-center gap-2 py-3 px-2 rounded-2xl hover:bg-[var(--color-surface-light)] transition-all group border border-transparent hover:border-[var(--color-gray-light)]"
-            >
-              <IconBadge iconName="ArrowUpRight" color="red" className="group-hover:scale-110 scale-95 sm:scale-100 transition-transform" />
-              <span className="text-[11px] sm:text-xs font-bold text-[var(--color-dark)] text-center leading-tight">Expense</span>
-            </button>
-            <button
-              onClick={() => setIsMoneyModalOpen(true)}
-              className="flex flex-col items-center justify-center gap-2 py-3 px-2 rounded-2xl hover:bg-[var(--color-surface-light)] transition-all group border border-transparent hover:border-[var(--color-gray-light)]"
-            >
-              <IconBadge iconName="ArrowDownRight" color="green" className="group-hover:scale-110 scale-95 sm:scale-100 transition-transform" />
-              <span className="text-[11px] sm:text-xs font-bold text-[var(--color-dark)] text-center leading-tight">Income</span>
-            </button>
-            <button
-              onClick={() => setIsBillModalOpen(true)}
-              className="flex flex-col items-center justify-center gap-2 py-3 px-2 rounded-2xl hover:bg-[var(--color-surface-light)] transition-all group border border-transparent hover:border-[var(--color-gray-light)]"
-            >
-              <IconBadge iconName="CreditCard" color="red" className="group-hover:scale-110 scale-95 sm:scale-100 transition-transform" />
-              <span className="text-[11px] sm:text-xs font-bold text-[var(--color-dark)] text-center leading-tight">Pay Bill</span>
-            </button>
-            <button
-              onClick={() => setIsPersonModalOpen(true)}
-              className="flex flex-col items-center justify-center gap-2 py-3 px-2 rounded-2xl hover:bg-[var(--color-surface-light)] transition-all group border border-transparent hover:border-[var(--color-gray-light)]"
-            >
-              <IconBadge iconName="UserPlus" color="blue" className="group-hover:scale-110 scale-95 sm:scale-100 transition-transform" />
-              <span className="text-[11px] sm:text-xs font-bold text-[var(--color-dark)] text-center leading-tight">Person</span>
-            </button>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <StickyNote size={15} className="text-amber-500" />
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--color-gray-dark)]">Notes</h3>
+              {notes.length > 0 && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--color-surface-light)] text-[var(--color-gray-dark)] border border-[var(--color-gray-light)]">
+                  {notes.length}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingNote(null);
+                  setIsNoteModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 text-xs font-bold text-[var(--color-primary)] hover:opacity-80 transition-opacity cursor-pointer"
+              >
+                <Plus size={14} /> New Note
+              </button>
+              <Link to="/notes" className="text-xs font-bold text-[var(--color-gray-dark)] hover:text-[var(--color-dark)] flex items-center gap-1">
+                View all <ArrowRight size={12} />
+              </Link>
+            </div>
           </div>
+
+          {previewNotes.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+              {previewNotes.map((note) => {
+                const dotColor =
+                  note.color === 'amber'
+                    ? 'bg-amber-400'
+                    : note.color === 'blue'
+                    ? 'bg-blue-400'
+                    : note.color === 'emerald'
+                    ? 'bg-emerald-400'
+                    : note.color === 'rose'
+                    ? 'bg-rose-400'
+                    : 'bg-zinc-400';
+
+                return (
+                  <button
+                    key={note.id}
+                    type="button"
+                    onClick={() => {
+                      setEditingNote(note);
+                      setIsNoteModalOpen(true);
+                    }}
+                    className="text-left p-3.5 rounded-2xl bg-[var(--color-surface)] hover:bg-[var(--color-surface-light)] border border-[var(--color-gray-light)] transition-all shadow-xs flex flex-col justify-between gap-2 min-h-[92px] cursor-pointer group"
+                  >
+                    <div className="space-y-1 w-full">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className={cn('w-2 h-2 rounded-full shrink-0', dotColor)} />
+                          <span className="font-bold text-xs sm:text-sm text-[var(--color-dark)] truncate group-hover:text-[var(--color-primary)] transition-colors">
+                            {note.title || 'Untitled Note'}
+                          </span>
+                        </div>
+                        {note.isPinned && <Pin size={11} className="text-amber-500 fill-amber-500 shrink-0" />}
+                      </div>
+                      <p className="text-[11px] text-[var(--color-gray-dark)] line-clamp-2 leading-relaxed">
+                        {note.content || 'Empty note'}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingNote(null);
+                setIsNoteModalOpen(true);
+              }}
+              className="w-full p-4 rounded-2xl border border-dashed border-[var(--color-gray-light)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--color-surface-light)]/50 transition-all flex items-center justify-between text-left cursor-pointer group"
+            >
+              <div>
+                <p className="text-xs sm:text-sm font-bold text-[var(--color-dark)] group-hover:text-[var(--color-primary)] transition-colors">
+                  Add a quick note or reminder
+                </p>
+                <p className="text-[11px] text-[var(--color-gray-dark)] mt-0.5">
+                  Separate from your budget — synced across your devices.
+                </p>
+              </div>
+              <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <Plus size={18} />
+              </div>
+            </button>
+          )}
         </div>
 
         {/* 2. People Summary & Net Position (Mobile: Card Style | Desktop: Compact Open Strip) */}
@@ -695,6 +772,90 @@ export function Dashboard() {
           }
         }}
       />
+      <NoteModal
+        isOpen={isNoteModalOpen}
+        onClose={() => setIsNoteModalOpen(false)}
+        note={editingNote}
+      />
+
+      {/* Backdrop when Quick Actions Speed-Dial FAB is expanded */}
+      {isQuickFabOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/25 backdrop-blur-[1px] animate-in fade-in duration-150"
+          onClick={() => setIsQuickFabOpen(false)}
+        />
+      )}
+
+      {/* Floating Collapsible Circle (Quick Actions Speed-Dial FAB) */}
+      <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-4 sm:right-6 z-40 flex flex-col items-end gap-2.5">
+        {isQuickFabOpen && (
+          <div className="flex flex-col items-end gap-2.5 mb-1 animate-in fade-in slide-in-from-bottom-3 duration-200">
+            <button
+              type="button"
+              onClick={() => {
+                setIsQuickFabOpen(false);
+                setIsPersonModalOpen(true);
+              }}
+              className="flex items-center gap-2.5 pl-3.5 pr-2 py-1.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-gray-light)] shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="text-xs font-bold text-[var(--color-dark)]">Person</span>
+              <IconBadge iconName="UserPlus" color="blue" className="scale-75" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsQuickFabOpen(false);
+                setIsBillModalOpen(true);
+              }}
+              className="flex items-center gap-2.5 pl-3.5 pr-2 py-1.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-gray-light)] shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="text-xs font-bold text-[var(--color-dark)]">Pay Bill</span>
+              <IconBadge iconName="CreditCard" color="red" className="scale-75" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsQuickFabOpen(false);
+                setIsMoneyModalOpen(true);
+              }}
+              className="flex items-center gap-2.5 pl-3.5 pr-2 py-1.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-gray-light)] shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="text-xs font-bold text-[var(--color-dark)]">Income</span>
+              <IconBadge iconName="ArrowDownRight" color="green" className="scale-75" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsQuickFabOpen(false);
+                setIsExpenseModalOpen(true);
+              }}
+              className="flex items-center gap-2.5 pl-3.5 pr-2 py-1.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-gray-light)] shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="text-xs font-bold text-[var(--color-dark)]">Expense</span>
+              <IconBadge iconName="ArrowUpRight" color="red" className="scale-75" />
+            </button>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setIsQuickFabOpen(!isQuickFabOpen)}
+          aria-expanded={isQuickFabOpen}
+          aria-label="Quick Actions"
+          title="Quick Actions"
+          className={cn(
+            'w-14 h-14 rounded-full flex items-center justify-center shadow-xl active:scale-95 transition-all duration-200 cursor-pointer border',
+            isQuickFabOpen
+              ? 'bg-[var(--color-dark)] text-[var(--color-surface)] border-white/10 rotate-45'
+              : 'bg-[var(--color-primary)] text-white border-white/20 shadow-[var(--color-primary)]/30 hover:opacity-95'
+          )}
+        >
+          <Plus size={26} strokeWidth={2.5} />
+        </button>
+      </div>
     </div>
   );
 }

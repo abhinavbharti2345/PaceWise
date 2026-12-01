@@ -953,11 +953,16 @@ describe('Hardening & Cascade Deletion Logic', () => {
       const store = useStore.getState();
       const rahulId = store.addPerson({ name: 'Rahul Test', balance: 0 });
 
+      const now = new Date();
+      const monthStartStr = getLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1));
+      const monthEndStr = getLocalDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      const todayStr = getLocalDateString(now);
+
       // Total starting money: 3027
       store.updateConfig({
         totalMoney: 3027,
-        startDate: '2026-11-01',
-        endDate: '2026-11-30'
+        startDate: monthStartStr,
+        endDate: monthEndStr
       });
 
       // 1. Rahul pays ₹50 for user ("df" purchase)
@@ -969,7 +974,7 @@ describe('Hardening & Cascade Deletion Logic', () => {
         category: 'Snacks',
         reason: 'df',
         handleMode: 'pay_later',
-        date: '2026-11-16T12:00:00.000Z'
+        date: `${todayStr}T12:00:00.000Z`
       });
 
       // User owes Rahul ₹50
@@ -979,7 +984,7 @@ describe('Hardening & Cascade Deletion Logic', () => {
       const statsBefore = calculateBudget(
         useStore.getState().config,
         useStore.getState().transactions,
-        '2026-11-16'
+        todayStr
       );
       expect(statsBefore.moneyLeft).toBe(3027);
 
@@ -1009,10 +1014,11 @@ describe('Hardening & Cascade Deletion Logic', () => {
       const rahulId = store.addPerson({ name: 'Rahul Split', balance: 0 });
       const hardikId = store.addPerson({ name: 'Hardik Split', balance: 0 });
 
+      const now = new Date();
       store.updateConfig({
         totalMoney: 5000,
-        startDate: '2026-11-01',
-        endDate: '2026-11-30'
+        startDate: getLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1)),
+        endDate: getLocalDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0))
       });
 
       // Split ₹600 equally 3 ways: User ₹200, Rahul ₹200, Hardik ₹200
@@ -1060,10 +1066,11 @@ describe('Hardening & Cascade Deletion Logic', () => {
       const store = useStore.getState();
       const rahulId = store.addPerson({ name: 'Rahul Payer', balance: 0 });
 
+      const now = new Date();
       store.updateConfig({
         totalMoney: 5000,
-        startDate: '2026-11-01',
-        endDate: '2026-11-30'
+        startDate: getLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1)),
+        endDate: getLocalDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0))
       });
 
       // Rahul paid ₹300, user share is ₹100
@@ -1123,6 +1130,36 @@ describe('Hardening & Cascade Deletion Logic', () => {
       const queue = useStore.getState().pendingSyncQueue;
       expect(queue.some(q => q.table === 'transactions' && q.id === tx?.id)).toBe(true);
       expect(queue.some(q => q.table === 'people' && q.id === `person_bal_${personId}`)).toBe(true);
+    });
+
+    it('35. Standalone notes CRUD, pinning, and offline sync queue persistence without affecting budget', () => {
+      const store = useStore.getState();
+      const noteId = store.addNote({
+        title: 'Goa Trip Checklist',
+        content: 'Book train tickets & split stay',
+        color: 'amber',
+        isPinned: false,
+      });
+
+      let notes = useStore.getState().notes;
+      expect(notes).toHaveLength(1);
+      expect(notes[0].id).toBe(noteId);
+      expect(notes[0].title).toBe('Goa Trip Checklist');
+      expect(notes[0].isPinned).toBe(false);
+
+      // Enqueued insert in offline sync queue
+      expect(useStore.getState().pendingSyncQueue.some(q => q.table === 'notes' && q.action === 'insert' && q.id === noteId)).toBe(true);
+
+      // Pin and update note
+      store.togglePinNote(noteId);
+      store.updateNote(noteId, { content: 'Booked! Remember sunscreen' });
+      notes = useStore.getState().notes;
+      expect(notes[0].isPinned).toBe(true);
+      expect(notes[0].content).toBe('Booked! Remember sunscreen');
+
+      // Delete note
+      store.deleteNote(noteId);
+      expect(useStore.getState().notes).toHaveLength(0);
     });
   });
 });
