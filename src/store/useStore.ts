@@ -349,9 +349,9 @@ export const useStore = create<AppState>()(
         
         if (isNewMonth) {
           const finalStats = calculateBudget(oldConfig, oldTransactions, oldConfig.endDate);
-          const unusedAmount = finalStats.moneyLeft;
+          const unusedAmount = Math.round(finalStats.moneyLeft * 100) / 100;
           
-          if (unusedAmount > 0) {
+          if (unusedAmount > 0.005) {
             rolloverTx = {
               type: 'income',
               amount: unusedAmount,
@@ -359,6 +359,14 @@ export const useStore = create<AppState>()(
               category: 'Rollover',
               reason: 'Rollover from previous month',
               source: 'other',
+            };
+          } else if (unusedAmount < -0.005) {
+            rolloverTx = {
+              type: 'expense',
+              amount: Math.abs(unusedAmount),
+              date: partial.startDate!,
+              category: 'Rollover',
+              reason: 'Deficit carried over from previous month',
             };
           }
         }

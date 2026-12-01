@@ -16,9 +16,11 @@ export function useMonthRollover() {
 
       if (todayStart > endOfBudget) {
         // We have passed the end date of the current budget period.
-        // Automatically roll over to the new month.
+        // Automatically roll over to the new month, resetting totalMoney to 0 so
+        // updateConfig's Rollover transaction carries the exact ending surplus or deficit.
         const newDates = getBudgetDatesForDate(now);
         updateConfig({
+          totalMoney: 0,
           startDate: newDates.start,
           endDate: newDates.end,
         });

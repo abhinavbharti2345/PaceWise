@@ -1161,6 +1161,68 @@ describe('Hardening & Cascade Deletion Logic', () => {
       store.deleteNote(noteId);
       expect(useStore.getState().notes).toHaveLength(0);
     });
+
+    it('36. Month rollover carries over negative deficit from previous month so loan repayment + new income nets accurately', async () => {
+      useAuthStore.setState({ user: { id: 'user-a' } as any });
+      const store = useStore.getState();
+      const friendId = store.addPerson({ name: 'Friend Loan', balance: 0 });
+
+      // November budget: ₹1000 starting, ₹1000 spent, ₹300 lent -> ending moneyLeft = -₹300
+      store.setConfig({
+        totalMoney: 1000,
+        startDate: '2026-11-01T00:00:00.000Z',
+        endDate: '2026-11-30T23:59:59.999Z',
+        currency: '₹',
+        theme: 'system',
+      });
+      store.addTransaction({
+        type: 'expense',
+        amount: 1000,
+        date: '2026-11-10T12:00:00.000Z',
+        category: 'Food',
+        reason: 'Groceries',
+      });
+      store.recordPersonTransaction({
+        personId: friendId,
+        personName: 'Friend Loan',
+        amount: 300,
+        direction: 'gave',
+        reason: 'Lent cash',
+        date: '2026-11-20T12:00:00.000Z',
+      });
+
+      // Auto-rollover to December (resets totalMoney to 0 and carries over -₹300 deficit)
+      await store.updateConfig({
+        totalMoney: 0,
+        startDate: '2026-12-01T00:00:00.000Z',
+        endDate: '2026-12-31T23:59:59.999Z',
+      });
+
+      // User receives ₹8000 income in December
+      store.addTransaction({
+        type: 'income',
+        amount: 8000,
+        date: '2026-12-01T10:00:00.000Z',
+        category: 'Salary',
+        reason: 'Monthly salary',
+      });
+
+      // Friend repays ₹300 in December
+      store.settleDebt({
+        personId: friendId,
+        personName: 'Friend Loan',
+        amount: 300,
+        direction: 'received',
+      });
+
+      const decStats = calculateBudget(
+        useStore.getState().config,
+        useStore.getState().transactions,
+        '2026-12-01'
+      );
+      expect(decStats.totalIncoming).toBe(8000);
+      expect(decStats.moneyLeft).toBe(8000); // -300 carried deficit + 8000 income + 300 repayment = 8000
+    });
   });
 });
 
