@@ -20,7 +20,6 @@ import {
   TrendingDown,
   ArrowRight,
   AlertTriangle,
-  Scale,
   ArrowRightLeft,
   CreditCard,
   Camera,
@@ -76,29 +75,16 @@ export function Dashboard() {
   const currencySymbol = config.currency || '₹';
   const formatCurrency = (amount: number) => formatCurrencyUtil(amount, currencySymbol);
 
-  // People calculations (memoized single-pass)
-  const { toReceive, toGive, peopleOwingCount, userOwingCount, netPosition } = useMemo(() => {
+  // People calculations (memoized single-pass for Effective Money pill)
+  const toReceive = useMemo(() => {
     let receive = 0;
-    let give = 0;
-    let owingCount = 0;
-    let userCount = 0;
     for (const p of people) {
       const bal = p.balance || 0;
       if (bal >= 0.005) {
         receive += bal;
-        owingCount++;
-      } else if (bal <= -0.005) {
-        give += Math.abs(bal);
-        userCount++;
       }
     }
-    return {
-      toReceive: receive,
-      toGive: give,
-      peopleOwingCount: owingCount,
-      userOwingCount: userCount,
-      netPosition: receive - give,
-    };
+    return receive;
   }, [people]);
 
   // Recent transactions (adaptive & memoized)
@@ -370,8 +356,8 @@ export function Dashboard() {
 
       {/* Lower Section Grid with Responsive Mobile/Desktop Ordering */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 xl:gap-10 pt-2 items-stretch">
-        {/* 1. Standalone Notes Scratchpad (Mobile: 1st | Desktop: Top Left Col 8) */}
-        <div className="order-1 lg:order-1 lg:col-span-8 flex flex-col justify-between bg-[var(--color-bg-light)] border border-[var(--color-gray-light)] dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-sm lg:bg-transparent lg:border-none lg:p-0 lg:shadow-none">
+        {/* 1. Standalone Notes Scratchpad (Mobile: 1st | Desktop: Top Full Row Col 12) */}
+        <div className="order-1 lg:order-1 lg:col-span-12 flex flex-col justify-between bg-[var(--color-bg-light)] border border-[var(--color-gray-light)] dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-sm lg:bg-transparent lg:border-none lg:p-0 lg:shadow-none">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <StickyNote size={15} className="text-amber-500" />
@@ -406,12 +392,12 @@ export function Dashboard() {
                   note.color === 'amber'
                     ? 'bg-amber-400'
                     : note.color === 'blue'
-                    ? 'bg-blue-400'
-                    : note.color === 'emerald'
-                    ? 'bg-emerald-400'
-                    : note.color === 'rose'
-                    ? 'bg-rose-400'
-                    : 'bg-zinc-400';
+                      ? 'bg-blue-400'
+                      : note.color === 'emerald'
+                        ? 'bg-emerald-400'
+                        : note.color === 'rose'
+                          ? 'bg-rose-400'
+                          : 'bg-zinc-400';
 
                 return (
                   <button
@@ -465,109 +451,8 @@ export function Dashboard() {
           )}
         </div>
 
-        {/* 2. People Summary & Net Position (Mobile: Card Style | Desktop: Compact Open Strip) */}
-        <div className="order-3 lg:order-2 lg:col-span-4 flex flex-col justify-between">
-          {/* MOBILE VIEW (< lg): Card Container matching page background */}
-          <div className="lg:hidden bg-[var(--color-bg-light)] border border-[var(--color-gray-light)] dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
-            <div className="flex items-center justify-between w-full">
-              <div className="flex items-center gap-2">
-                <Scale size={16} className="text-[var(--color-primary)]" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--color-gray-dark)]">People & Net Position</h3>
-              </div>
-              <Link to="/people" className="text-xs font-bold text-[var(--color-primary)] hover:underline flex items-center gap-1">
-                View all <ArrowRight size={12} />
-              </Link>
-            </div>
-
-            {/* Net Position (Borderless / Clean) */}
-            <div className="flex items-center justify-between pt-1">
-              <div className="min-w-0 flex-1 pr-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-gray-dark)] block">Net Position</span>
-                <p className="text-[11px] font-semibold text-[var(--color-gray-dark)] mt-0.5 truncate">
-                  {netPosition > 0 ? "Overall net positive" : netPosition < 0 ? "Overall net payable" : "Completely settled"}
-                </p>
-              </div>
-              <span className={cn(
-                "text-2xl font-black leading-none shrink-0",
-                netPosition > 0 ? "text-[var(--color-success)]" : netPosition < 0 ? "text-[var(--color-primary)]" : "text-[var(--color-dark)]"
-              )}>
-                {netPosition > 0 ? `+${formatCurrency(netPosition)}` : netPosition < 0 ? `-${formatCurrency(Math.abs(netPosition))}` : '₹0'}
-              </span>
-            </div>
-
-            {/* Side-by-Side To Receive / To Give (Clean borderless split) */}
-            <div className="grid grid-cols-2 gap-4 pt-3.5 border-t border-[var(--color-gray-light)]">
-              <div className="min-w-0">
-                <span className="text-xs font-bold block truncate text-[var(--color-dark)]">To Receive</span>
-                <span className="text-xl font-extrabold text-[var(--color-success)] leading-tight block mt-1 truncate">
-                  {formatCurrency(toReceive)}
-                </span>
-                <p className="text-[10px] text-[var(--color-gray-dark)] font-medium truncate mt-0.5">{peopleOwingCount} owe you</p>
-              </div>
-
-              <div className="min-w-0 pl-4 border-l border-[var(--color-gray-light)]">
-                <span className="text-xs font-bold block truncate text-[var(--color-dark)]">To Give</span>
-                <span className="text-xl font-extrabold text-[var(--color-primary)] leading-tight block mt-1 truncate">
-                  {formatCurrency(toGive)}
-                </span>
-                <p className="text-[10px] text-[var(--color-gray-dark)] font-medium truncate mt-0.5">You owe {userOwingCount}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* DESKTOP VIEW (lg+): Open Strip for Horizontal Symmetry */}
-          <div className="hidden lg:flex flex-col justify-between h-full">
-            <div className="flex items-center justify-between w-full mb-3">
-              <div className="flex items-center gap-1.5">
-                <Scale size={15} className="text-[var(--color-primary)]" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--color-gray-dark)]">People & Net Position</h3>
-              </div>
-              <Link to="/people" className="text-xs font-bold text-[var(--color-primary)] hover:underline flex items-center gap-1">
-                View all <ArrowRight size={12} />
-              </Link>
-            </div>
-
-            <div className="flex items-center justify-between py-1.5 px-0.5">
-              <div className="min-w-0 pr-2">
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[var(--color-gray-dark)] block">
-                  Net Position
-                </span>
-                <div className={cn(
-                  "text-xl sm:text-2xl font-black leading-tight mt-0.5",
-                  netPosition > 0 ? "text-[var(--color-success)]" : netPosition < 0 ? "text-[var(--color-primary)]" : "text-[var(--color-dark)]"
-                )}>
-                  {netPosition > 0 ? `+${formatCurrency(netPosition)}` : netPosition < 0 ? `-${formatCurrency(Math.abs(netPosition))}` : '₹0'}
-                </div>
-                <p className="text-[10px] text-[var(--color-gray-dark)] font-semibold truncate mt-0.5">
-                  {netPosition > 0 ? "Overall net positive" : netPosition < 0 ? "Overall net payable" : "Settled"}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3 sm:gap-4 text-right shrink-0">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-gray-dark)] block">To Receive</span>
-                  <span className="text-sm sm:text-base font-extrabold text-[var(--color-success)] leading-tight block">
-                    {formatCurrency(toReceive)}
-                  </span>
-                  <span className="text-[9px] text-[var(--color-gray-dark)] font-medium">{peopleOwingCount} owe you</span>
-                </div>
-
-                <div className="h-8 w-px bg-[var(--color-gray-light)]"></div>
-
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-gray-dark)] block">To Give</span>
-                  <span className="text-sm sm:text-base font-extrabold text-[var(--color-primary)] leading-tight block">
-                    {formatCurrency(toGive)}
-                  </span>
-                  <span className="text-[9px] text-[var(--color-gray-dark)] font-medium">You owe {userOwingCount}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 3. Recent Transactions (Mobile: 2nd [above People] | Desktop: Bottom Left Col 8) */}
-        <div className="order-2 lg:order-3 lg:col-span-8 flex flex-col min-h-[260px] lg:min-h-[300px] bg-[var(--color-bg-light)] border border-[var(--color-gray-light)] dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-sm lg:bg-transparent lg:border-none lg:p-0 lg:shadow-none">
+        {/* 2. Recent Transactions (Mobile: 2nd | Desktop: Bottom Left Col 8) */}
+        <div className="order-2 lg:order-2 lg:col-span-8 flex flex-col min-h-[260px] lg:min-h-[300px] bg-[var(--color-bg-light)] border border-[var(--color-gray-light)] dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-sm lg:bg-transparent lg:border-none lg:p-0 lg:shadow-none">
           <div className="flex items-center justify-between w-full pb-3 border-b border-[var(--color-gray-light)] mb-1">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--color-gray-dark)]">Recent Transactions</h3>
             <Link to="/transactions" className="text-xs font-bold text-[var(--color-primary)] hover:underline flex items-center gap-1">
@@ -659,8 +544,8 @@ export function Dashboard() {
           </div>
         </div>
 
-        {/* 4. Recent Bills Paid (Mobile: 4th | Desktop: Bottom Right Col 4) */}
-        <div className="order-4 lg:order-4 lg:col-span-4 flex flex-col justify-between min-h-[160px] lg:min-h-[190px] bg-[var(--color-bg-light)] border border-[var(--color-gray-light)] dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-sm lg:bg-transparent lg:border-none lg:p-0 lg:shadow-none">
+        {/* 3. Recent Bills Paid (Mobile: 3rd | Desktop: Bottom Right Col 4) */}
+        <div className="order-3 lg:order-3 lg:col-span-4 flex flex-col justify-between min-h-[160px] lg:min-h-[190px] bg-[var(--color-bg-light)] border border-[var(--color-gray-light)] dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-sm lg:bg-transparent lg:border-none lg:p-0 lg:shadow-none">
           <div className="flex items-center justify-between w-full pb-3 border-b border-[var(--color-gray-light)] mb-1">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--color-gray-dark)]">Recent Bills Paid</h3>
             <button onClick={() => setIsBillModalOpen(true)} className="text-xs font-bold text-[var(--color-primary)] hover:underline flex items-center gap-1">
@@ -847,13 +732,31 @@ export function Dashboard() {
           aria-label="Quick Actions"
           title="Quick Actions"
           className={cn(
-            'w-14 h-14 rounded-full flex items-center justify-center shadow-xl active:scale-95 transition-all duration-200 cursor-pointer border',
+            'w-14 h-14 rounded-full flex items-center justify-center active:scale-95 hover:scale-105 transition-all duration-200 cursor-pointer border',
             isQuickFabOpen
-              ? 'bg-[var(--color-dark)] text-[var(--color-surface)] border-white/10 rotate-45'
-              : 'bg-[var(--color-primary)] text-white border-white/20 shadow-[var(--color-primary)]/30 hover:opacity-95'
+              ? 'bg-[var(--color-dark)] text-[var(--color-surface)] border-white/15 ring-4 ring-white/15 shadow-xl rotate-45'
+              : 'bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white border-white/25 ring-4 ring-[#FF453A]/20 dark:ring-[#FF453A]/25 shadow-[0_8px_24px_rgba(255,69,58,0.45),inset_0_1px_1px_rgba(255,255,255,0.35)]'
           )}
         >
-          <Plus size={26} strokeWidth={2.5} />
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="5.5" cy="5.5" r="1.15" fill="currentColor" stroke="none" />
+            <circle cx="18.5" cy="5.5" r="1.15" fill="currentColor" stroke="none" />
+            <circle cx="5.5" cy="18.5" r="1.15" fill="currentColor" stroke="none" />
+            <circle cx="18.5" cy="18.5" r="1.15" fill="currentColor" stroke="none" />
+            <path d="M12 7.5v9" />
+            <path d="M7.5 12h9" />
+          </svg>
         </button>
       </div>
     </div>
