@@ -179,3 +179,8 @@ input[type=number]::-webkit-inner-spin-button {
 input[type=number] {
   -moz-appearance: textfield;
 }
+
+/* Eliminate Android WebView dark rectangular tap highlight box on buttons/cards */
+* {
+  -webkit-tap-highlight-color: transparent;
+}

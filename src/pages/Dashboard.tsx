@@ -732,7 +732,7 @@ export function Dashboard() {
           aria-label="Quick Actions"
           title="Quick Actions"
           className={cn(
-            'w-14 h-14 rounded-full flex items-center justify-center active:scale-95 hover:scale-105 transition-all duration-200 cursor-pointer border',
+            'w-14 h-14 rounded-full flex items-center justify-center active:scale-95 hover:scale-105 transition-all duration-200 cursor-pointer border focus:outline-none select-none',
             isQuickFabOpen
               ? 'bg-[var(--color-dark)] text-[var(--color-surface)] border-white/15 ring-4 ring-white/15 shadow-xl rotate-45'
               : 'bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white border-white/25 ring-4 ring-[#FF453A]/20 dark:ring-[#FF453A]/25 shadow-[0_8px_24px_rgba(255,69,58,0.45),inset_0_1px_1px_rgba(255,255,255,0.35)]'

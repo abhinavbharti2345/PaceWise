@@ -10,10 +10,10 @@ import { formatDistanceToNow } from 'date-fns';
 
 const CARD_COLOR_STYLES: Record<NoteColor, string> = {
   default: 'bg-[var(--color-surface)] border-[var(--color-gray-light)]',
-  amber: 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/50',
-  blue: 'bg-blue-50/70 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800/50',
-  emerald: 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50',
-  rose: 'bg-rose-50/70 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800/50',
+  amber: 'bg-[#FFFBEB] dark:bg-[#2A2212] border-amber-200 dark:border-amber-800/50',
+  blue: 'bg-[#EFF6FF] dark:bg-[#131F33] border-blue-200 dark:border-blue-800/50',
+  emerald: 'bg-[#ECFDF5] dark:bg-[#11261E] border-emerald-200 dark:border-emerald-800/50',
+  rose: 'bg-[#FFF1F2] dark:bg-[#2C1419] border-rose-200 dark:border-rose-800/50',
 };
 
 export function Notes() {

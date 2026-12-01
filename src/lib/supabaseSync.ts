@@ -158,7 +158,18 @@ export function useSupabaseSync() {
         flushPendingSyncQueue();
       }
     });
-    return unsubscribe;
+
+    // Periodic auto-retry for items enqueued while online (e.g. transient failures)
+    const retryInterval = setInterval(() => {
+      if (getIsOnline() && (useStore.getState().pendingSyncQueue?.length || 0) > 0) {
+        flushPendingSyncQueue();
+      }
+    }, 10000);
+
+    return () => {
+      unsubscribe();
+      clearInterval(retryInterval);
+    };
   }, []);
 
   useEffect(() => {

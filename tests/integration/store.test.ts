@@ -1218,7 +1218,7 @@ describe('Hardening & Cascade Deletion Logic', () => {
       const decStats = calculateBudget(
         useStore.getState().config,
         useStore.getState().transactions,
-        '2026-12-01'
+        getLocalDateString(new Date())
       );
       expect(decStats.totalIncoming).toBe(8000);
       expect(decStats.moneyLeft).toBe(8000); // -300 carried deficit + 8000 income + 300 repayment = 8000

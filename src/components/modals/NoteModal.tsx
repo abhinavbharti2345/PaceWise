@@ -22,25 +22,25 @@ const COLOR_OPTIONS: { id: NoteColor; label: string; dotClass: string; bgClass: 
     id: 'amber',
     label: 'Amber',
     dotClass: 'bg-amber-400',
-    bgClass: 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/60',
+    bgClass: 'bg-[#FFFBEB] dark:bg-[#2A2212] border-amber-200 dark:border-amber-800/60',
   },
   {
     id: 'blue',
     label: 'Blue',
     dotClass: 'bg-blue-400',
-    bgClass: 'bg-blue-50/70 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800/60',
+    bgClass: 'bg-[#EFF6FF] dark:bg-[#131F33] border-blue-200 dark:border-blue-800/60',
   },
   {
     id: 'emerald',
     label: 'Emerald',
     dotClass: 'bg-emerald-400',
-    bgClass: 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60',
+    bgClass: 'bg-[#ECFDF5] dark:bg-[#11261E] border-emerald-200 dark:border-emerald-800/60',
   },
   {
     id: 'rose',
     label: 'Rose',
     dotClass: 'bg-rose-400',
-    bgClass: 'bg-rose-50/70 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800/60',
+    bgClass: 'bg-[#FFF1F2] dark:bg-[#2C1419] border-rose-200 dark:border-rose-800/60',
   },
 ];
 
@@ -196,9 +196,9 @@ export function NoteModal({ isOpen, onClose, note }: NoteModalProps) {
                 type="button"
                 onClick={() => setColor(opt.id)}
                 className={cn(
-                  'w-6 h-6 rounded-full flex items-center justify-center transition-transform cursor-pointer border border-black/10 dark:border-white/20',
+                  'w-6 h-6 rounded-full flex items-center justify-center transition-transform cursor-pointer focus:outline-none border border-black/15 dark:border-white/25',
                   opt.dotClass,
-                  color === opt.id ? 'scale-115 ring-2 ring-offset-2 ring-[var(--color-primary)] ring-offset-[var(--color-surface)]' : 'opacity-75 hover:opacity-100'
+                  color === opt.id ? 'scale-115 ring-2 ring-white/90 dark:ring-white/80 shadow-sm' : 'opacity-75 hover:opacity-100'
                 )}
                 title={opt.label}
               >
