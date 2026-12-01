@@ -20,22 +20,43 @@ export function resetSyncFlag() {
 }
 
 let isFlushingQueue = false;
+export let lastSyncError: string | null = null;
+
+function isTransientNetworkError(err: unknown): boolean {
+  if (!getIsOnline()) return true;
+  const msg = String(err && typeof err === 'object' && 'message' in err ? (err as any).message : err).toLowerCase();
+  return (
+    msg.includes('failed to fetch') ||
+    msg.includes('network') ||
+    msg.includes('fetch') ||
+    msg.includes('timeout') ||
+    msg.includes('aborted') ||
+    msg.includes('econn') ||
+    msg.includes('502') ||
+    msg.includes('503') ||
+    msg.includes('504')
+  );
+}
 
 /**
  * Iterates through pendingSyncQueue in chronological order and executes
  * corresponding Supabase actions. Dequeues successfully flushed items.
  */
-export async function flushPendingSyncQueue(): Promise<{ flushedCount: number; errors: number }> {
-  if (isFlushingQueue) return { flushedCount: 0, errors: 0 };
-  if (!getIsOnline()) return { flushedCount: 0, errors: 0 };
+export async function flushPendingSyncQueue(): Promise<{ flushedCount: number; errors: number; lastError: string | null }> {
+  if (isFlushingQueue) return { flushedCount: 0, errors: 0, lastError: lastSyncError };
+  if (!getIsOnline()) return { flushedCount: 0, errors: 0, lastError: lastSyncError };
 
   const user = useAuthStore.getState().user;
-  if (!user?.id) return { flushedCount: 0, errors: 0 };
+  if (!user?.id) return { flushedCount: 0, errors: 0, lastError: lastSyncError };
 
   const queue = useStore.getState().pendingSyncQueue || [];
-  if (queue.length === 0) return { flushedCount: 0, errors: 0 };
+  if (queue.length === 0) {
+    lastSyncError = null;
+    return { flushedCount: 0, errors: 0, lastError: null };
+  }
 
   isFlushingQueue = true;
+  lastSyncError = null;
   console.log(`[PaceWise Sync Queue] Starting flush of ${queue.length} pending operations...`);
 
   let flushedCount = 0;
@@ -107,9 +128,14 @@ export async function flushPendingSyncQueue(): Promise<{ flushedCount: number; e
       } catch (itemErr: unknown) {
         console.warn(`[PaceWise Sync Queue] Item ${item.id} flush failed:`, itemErr);
         errorCount++;
-        // If error is a permanent schema mismatch or missing column, discard so queue doesn't stick
-        const errStr = String(itemErr && typeof itemErr === 'object' && 'message' in itemErr ? (itemErr as any).message : itemErr);
-        if (errStr.includes('column') || errStr.includes('PGRST204') || errStr.includes('schema') || errStr.includes('does not exist')) {
+        const errMsg = String(itemErr && typeof itemErr === 'object' && 'message' in itemErr ? (itemErr as any).message : itemErr);
+        const errCode = itemErr && typeof itemErr === 'object' && 'code' in itemErr ? String((itemErr as any).code) : '';
+        lastSyncError = errCode ? `${errCode}: ${errMsg}` : errMsg;
+
+        // If error is NOT a transient network/5xx error (e.g. RLS, FK violation 23503, schema mismatch),
+        // discard the unrecoverable item so the queue never wedges permanently.
+        if (!isTransientNetworkError(itemErr)) {
+          console.warn(`[PaceWise Sync Queue] Discarding unrecoverable item ${item.id} (${item.table}/${item.action}): ${lastSyncError}`);
           flushedIds.push(item.id);
         }
         if (!getIsOnline()) break;
@@ -123,7 +149,7 @@ export async function flushPendingSyncQueue(): Promise<{ flushedCount: number; e
     console.log(`[PaceWise Sync Queue] Flush complete: ${flushedCount} succeeded, ${errorCount} failed.`);
   }
 
-  return { flushedCount, errors: errorCount };
+  return { flushedCount, errors: errorCount, lastError: lastSyncError };
 }
 
 /**

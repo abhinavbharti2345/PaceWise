@@ -7,10 +7,13 @@ import { flushPendingSyncQueue } from '../../lib/supabaseSync';
 export function NetworkStatusPill() {
   const { isOnline } = useNetworkStatus();
   const pendingQueue = useStore((state) => state.pendingSyncQueue) || [];
+  const clearPendingQueue = useStore((state) => state.clearPendingQueue);
   const pendingCount = pendingQueue.length;
 
   const [isOpen, setIsOpen] = useState(false);
   const [showSyncedSuccess, setShowSyncedSuccess] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [isManualSyncing, setIsManualSyncing] = useState(false);
   const prevPendingCountRef = useRef(pendingCount);
   const prevOnlineRef = useRef(isOnline);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -55,8 +58,16 @@ export function NetworkStatusPill() {
   }
 
   const handleManualSync = async () => {
-    if (isOnline) {
-      await flushPendingSyncQueue();
+    if (!isOnline || isManualSyncing) return;
+    setIsManualSyncing(true);
+    setSyncError(null);
+    try {
+      const res = await flushPendingSyncQueue();
+      if (res.lastError) {
+        setSyncError(res.lastError);
+      }
+    } finally {
+      setIsManualSyncing(false);
     }
   };
 
@@ -164,13 +175,41 @@ export function NetworkStatusPill() {
                 <p>
                   Connecting to cloud storage to synchronize {pendingCount} pending change(s).
                 </p>
+                <div className="max-h-24 overflow-y-auto space-y-1 pt-1">
+                  {pendingQueue.slice(0, 4).map((q) => (
+                    <div key={`${q.table}-${q.action}-${q.id}`} className="flex items-center justify-between text-[10px] px-2 py-1 rounded-lg bg-zinc-900/80 border border-zinc-800 text-zinc-300">
+                      <span className="font-mono truncate">{q.table}</span>
+                      <span className="uppercase font-bold text-blue-400 shrink-0 ml-2">{q.action}</span>
+                    </div>
+                  ))}
+                  {pendingCount > 4 && (
+                    <p className="text-[10px] text-zinc-500 text-center">+{pendingCount - 4} more...</p>
+                  )}
+                </div>
+                {syncError && (
+                  <p className="text-[10px] text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-2 py-1.5 break-words">
+                    {syncError}
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={handleManualSync}
-                  className="mt-2 w-full py-1.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95"
+                  disabled={isManualSyncing}
+                  className="mt-2 w-full py-1.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
                 >
-                  <RefreshCw size={13} className="animate-spin" />
-                  Retry Sync Now
+                  <RefreshCw size={13} className={isManualSyncing ? 'animate-spin' : ''} />
+                  {isManualSyncing ? 'Syncing...' : 'Retry Sync Now'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearPendingQueue();
+                    setSyncError(null);
+                    setIsOpen(false);
+                  }}
+                  className="w-full py-1 px-3 rounded-xl text-[10px] font-semibold text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/70 transition-colors cursor-pointer"
+                >
+                  Clear Stuck Queue
                 </button>
               </>
             ) : (
