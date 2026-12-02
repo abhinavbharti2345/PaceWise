@@ -21,6 +21,12 @@ export function resetSyncFlag() {
 
 let isFlushingQueue = false;
 export let lastSyncError: string | null = null;
+export let lastDiscardedCount = 0;
+
+export function clearSyncAlerts() {
+  lastSyncError = null;
+  lastDiscardedCount = 0;
+}
 
 function isTransientNetworkError(err: unknown): boolean {
   if (!getIsOnline()) return true;
@@ -42,17 +48,17 @@ function isTransientNetworkError(err: unknown): boolean {
  * Iterates through pendingSyncQueue in chronological order and executes
  * corresponding Supabase actions. Dequeues successfully flushed items.
  */
-export async function flushPendingSyncQueue(): Promise<{ flushedCount: number; errors: number; lastError: string | null }> {
-  if (isFlushingQueue) return { flushedCount: 0, errors: 0, lastError: lastSyncError };
-  if (!getIsOnline()) return { flushedCount: 0, errors: 0, lastError: lastSyncError };
+export async function flushPendingSyncQueue(): Promise<{ flushedCount: number; discardedCount: number; errors: number; lastError: string | null }> {
+  if (isFlushingQueue) return { flushedCount: 0, discardedCount: 0, errors: 0, lastError: lastSyncError };
+  if (!getIsOnline()) return { flushedCount: 0, discardedCount: 0, errors: 0, lastError: lastSyncError };
 
   const user = useAuthStore.getState().user;
-  if (!user?.id) return { flushedCount: 0, errors: 0, lastError: lastSyncError };
+  if (!user?.id) return { flushedCount: 0, discardedCount: 0, errors: 0, lastError: lastSyncError };
 
   const queue = useStore.getState().pendingSyncQueue || [];
   if (queue.length === 0) {
     lastSyncError = null;
-    return { flushedCount: 0, errors: 0, lastError: null };
+    return { flushedCount: 0, discardedCount: 0, errors: 0, lastError: null };
   }
 
   isFlushingQueue = true;
@@ -60,6 +66,7 @@ export async function flushPendingSyncQueue(): Promise<{ flushedCount: number; e
   console.log(`[PaceWise Sync Queue] Starting flush of ${queue.length} pending operations...`);
 
   let flushedCount = 0;
+  let discardedCount = 0;
   let errorCount = 0;
   const flushedIds: string[] = [];
 
@@ -137,6 +144,8 @@ export async function flushPendingSyncQueue(): Promise<{ flushedCount: number; e
         if (!isTransientNetworkError(itemErr)) {
           console.warn(`[PaceWise Sync Queue] Discarding unrecoverable item ${item.id} (${item.table}/${item.action}): ${lastSyncError}`);
           flushedIds.push(item.id);
+          discardedCount++;
+          lastDiscardedCount++;
         }
         if (!getIsOnline()) break;
       }
@@ -146,10 +155,10 @@ export async function flushPendingSyncQueue(): Promise<{ flushedCount: number; e
       useStore.getState().removeFromSyncQueue(flushedIds);
     }
     isFlushingQueue = false;
-    console.log(`[PaceWise Sync Queue] Flush complete: ${flushedCount} succeeded, ${errorCount} failed.`);
+    console.log(`[PaceWise Sync Queue] Flush complete: ${flushedCount} succeeded, ${discardedCount} discarded, ${errorCount} failed.`);
   }
 
-  return { flushedCount, errors: errorCount, lastError: lastSyncError };
+  return { flushedCount, discardedCount, errors: errorCount, lastError: lastSyncError };
 }
 
 /**

@@ -35,11 +35,27 @@ export interface Note {
   updatedAt: string;
 }
 
+export interface DurationPreset {
+  id: string;
+  label: string;
+  kind: 'month_days' | 'fixed_days';
+  startDay?: number;       // 1..31 for 'month_days'
+  endDay?: number | 'end'; // 1..31 or 'end' for 'month_days'
+  daysCount?: number;      // >= 1 for 'fixed_days'
+}
+
+export const DEFAULT_DURATION_PRESETS: DurationPreset[] = [
+  { id: 'preset-first-half', label: '1st – 14th', kind: 'month_days', startDay: 1, endDay: 14 },
+  { id: 'preset-second-half', label: '15th – End', kind: 'month_days', startDay: 15, endDay: 'end' },
+  { id: 'preset-full-month', label: 'Full Month', kind: 'month_days', startDay: 1, endDay: 'end' },
+];
+
 interface AppState {
   config: BudgetConfig;
   transactions: Transaction[];
   people: Person[];
   notes: Note[];
+  durationPresets: DurationPreset[];
   pendingSyncQueue: SyncQueueItem[];
   customCategories: CategoryMeta[];
   customBillCategories?: CategoryMeta[];
@@ -63,7 +79,7 @@ interface AppState {
   
   // Actions
   setConfig: (config: BudgetConfig) => void;
-  updateConfig: (partial: Partial<BudgetConfig>) => void;
+  updateConfig: (partial: Partial<BudgetConfig>, options?: { skipRollover?: boolean }) => void;
   addTransaction: (transaction: Omit<Transaction, 'id'>) => void;
   updateTransaction: (id: string, updated: Partial<Omit<Transaction, 'id'>>) => void;
   deleteTransaction: (id: string) => void;
@@ -83,6 +99,11 @@ interface AppState {
   updateNote: (id: string, updates: Partial<Pick<Note, 'title' | 'content' | 'color' | 'isPinned'>>) => void;
   deleteNote: (id: string) => void;
   togglePinNote: (id: string) => void;
+
+  // Custom Budget Duration Presets
+  addDurationPreset: (preset: Omit<DurationPreset, 'id'>) => void;
+  deleteDurationPreset: (id: string) => void;
+  resetDurationPresets: () => void;
   
   // High-level flows
   recordPersonTransaction: (params: {
@@ -184,6 +205,7 @@ export const storePersistConfig = {
     billCategoryOrder: state.billCategoryOrder,
     incomeCategoryOrder: state.incomeCategoryOrder,
     notes: state.notes || [],
+    durationPresets: state.durationPresets || DEFAULT_DURATION_PRESETS,
     pendingSyncQueue: state.pendingSyncQueue || [],
   }),
 };
@@ -245,6 +267,7 @@ export const useStore = create<AppState>()(
       transactions: [],
       people: [],
       notes: [],
+      durationPresets: DEFAULT_DURATION_PRESETS,
       pendingSyncQueue: [],
       customCategories: [],
       customBillCategories: [],
@@ -335,7 +358,7 @@ export const useStore = create<AppState>()(
 
       setConfig: (config) => set({ config }),
       
-      updateConfig: async (partial) => {
+      updateConfig: async (partial, options) => {
         const oldConfig = useStore.getState().config;
         const oldTransactions = useStore.getState().transactions;
         const startOfDayTime = (d: string | Date) => {
@@ -343,7 +366,10 @@ export const useStore = create<AppState>()(
           dt.setHours(0, 0, 0, 0);
           return dt.getTime();
         };
-        const isNewMonth = partial.startDate && startOfDayTime(partial.startDate) > startOfDayTime(oldConfig.startDate);
+        const isNewMonth =
+          !options?.skipRollover &&
+          partial.startDate &&
+          startOfDayTime(partial.startDate) > startOfDayTime(oldConfig.startDate);
         
         let rolloverTx: Omit<Transaction, 'id'> | null = null;
         
@@ -1289,11 +1315,21 @@ export const useStore = create<AppState>()(
 
       deleteNote: (id) => {
         const user = useAuthStore.getState().user;
+        const queue = get().pendingSyncQueue || [];
+        const hasPendingInsert = queue.some(
+          (q) => q.table === 'notes' && q.action === 'insert' && q.id === id
+        );
+
         set((state) => ({
           notes: (state.notes || []).filter((n) => n.id !== id),
+          pendingSyncQueue: hasPendingInsert
+            ? (state.pendingSyncQueue || []).filter(
+                (q) => !(q.table === 'notes' && (q.id === id || q.id === `note_upd_${id}`))
+              )
+            : state.pendingSyncQueue,
         }));
 
-        if (user?.id) {
+        if (user?.id && !hasPendingInsert) {
           dispatchCloudSync('delete', 'notes', id, null, { id, user_id: user.id });
         }
       },
@@ -1303,6 +1339,19 @@ export const useStore = create<AppState>()(
         if (!target) return;
         get().updateNote(id, { isPinned: !target.isPinned });
       },
+
+      addDurationPreset: (preset) => set((state) => ({
+        durationPresets: [
+          ...(state.durationPresets || DEFAULT_DURATION_PRESETS),
+          { ...preset, id: generateId() },
+        ],
+      })),
+
+      deleteDurationPreset: (id) => set((state) => ({
+        durationPresets: (state.durationPresets || DEFAULT_DURATION_PRESETS).filter((p) => p.id !== id),
+      })),
+
+      resetDurationPresets: () => set({ durationPresets: DEFAULT_DURATION_PRESETS }),
 
       clearAllData: () => set({
         config: {

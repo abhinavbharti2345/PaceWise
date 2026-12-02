@@ -1,6 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore, type Note } from '../store/useStore';
+import { registerModal } from '../lib/modalStack';
 import { useAuthStore } from '../store/useAuthStore';
 import { calculateBudget } from '../features/budget/budgetEngine';
 import { IconBadge } from '../components/ui/IconBadge';
@@ -10,6 +11,7 @@ import { AddMoneyModal } from '../components/modals/AddMoneyModal';
 import { AddBillModal } from '../components/modals/AddBillModal';
 import { AddPersonModal } from '../components/modals/AddPersonModal';
 import { NoteModal } from '../components/modals/NoteModal';
+import { BudgetDurationModal } from '../components/modals/BudgetDurationModal';
 import { ReceiptModal } from '../components/modals/ReceiptModal';
 import { ReceiptPickerModal } from '../components/modals/ReceiptPickerModal';
 import { type Transaction } from '../features/budget/budgetEngine';
@@ -26,7 +28,8 @@ import {
   Receipt,
   StickyNote,
   Plus,
-  Pin
+  Pin,
+  Calendar
 } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { getCategoryMeta } from '../utils/categoryHelpers';
@@ -50,7 +53,13 @@ export function Dashboard() {
   const [isBillModalOpen, setIsBillModalOpen] = useState(false);
   const [isPersonModalOpen, setIsPersonModalOpen] = useState(false);
   const [isQuickFabOpen, setIsQuickFabOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isQuickFabOpen) return;
+    return registerModal(() => setIsQuickFabOpen(false));
+  }, [isQuickFabOpen]);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  const [isDurationModalOpen, setIsDurationModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
 
   const previewNotes = useMemo(() => {
@@ -163,9 +172,15 @@ export function Dashboard() {
             <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-red-200">
               {stats.moneyLeft < 0 ? 'Budget Deficit' : 'Total Money Left'}
             </span>
-            <span className="text-[10px] sm:text-xs font-semibold text-red-200 bg-black/30 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full backdrop-blur-sm">
-              {stats.daysRemaining} days left
-            </span>
+            <button
+              type="button"
+              onClick={() => setIsDurationModalOpen(true)}
+              title="Tap to change budget duration"
+              className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-red-200 bg-black/30 hover:bg-black/45 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full backdrop-blur-sm transition-colors cursor-pointer"
+            >
+              <Calendar size={11} className="opacity-80" />
+              <span>{stats.daysRemaining === 1 ? '1 day left' : `${stats.daysRemaining} days left`}</span>
+            </button>
           </div>
           <div className="my-3 sm:my-4">
             <h2 className="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight leading-none truncate">
@@ -661,6 +676,11 @@ export function Dashboard() {
         isOpen={isNoteModalOpen}
         onClose={() => setIsNoteModalOpen(false)}
         note={editingNote}
+      />
+
+      <BudgetDurationModal
+        isOpen={isDurationModalOpen}
+        onClose={() => setIsDurationModalOpen(false)}
       />
 
       {/* Backdrop when Quick Actions Speed-Dial FAB is expanded */}

@@ -2,7 +2,7 @@ import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import { useStore } from '../store/useStore';
 import { calculateBudget } from '../features/budget/budgetEngine';
 import { useCurrentDate } from '../hooks/useCurrentDate';
-import { format, startOfDay, startOfWeek, endOfWeek } from 'date-fns';
+import { format, startOfDay, startOfWeek, endOfWeek, differenceInDays, endOfMonth, addDays } from 'date-fns';
 import { parseLocalDate } from '../utils/dateUtils';
 import { cn } from '../utils/cn';
 import { Card, CardTitle } from '../components/ui/Card';
@@ -707,29 +707,58 @@ export function Insights() {
 
   // 5. Weekly Spend Progression
   const weeklyProgression = useMemo(() => {
-    const weeks = [
-      { name: 'Week 1', label: 'Day 1–7', amount: 0, count: 0 },
-      { name: 'Week 2', label: 'Day 8–14', amount: 0, count: 0 },
-      { name: 'Week 3', label: 'Day 15–21', amount: 0, count: 0 },
-      { name: 'Week 4', label: 'Day 22+', amount: 0, count: 0 },
-    ];
+    const cycleStart = startOfDay(activeDateRange.start);
+    const cycleEnd = startOfDay(activeDateRange.end);
+    const isStandardMonthStart = timeFilter !== 'current' || cycleStart.getDate() === 1;
+
+    const weeks = isStandardMonthStart
+      ? [
+          { name: 'Week 1', label: 'Day 1–7', amount: 0, count: 0 },
+          { name: 'Week 2', label: 'Day 8–14', amount: 0, count: 0 },
+          { name: 'Week 3', label: 'Day 15–21', amount: 0, count: 0 },
+          { name: 'Week 4', label: 'Day 22+', amount: 0, count: 0 },
+        ]
+      : [0, 1, 2, 3].map((i) => {
+          const wStart = addDays(cycleStart, i * 7);
+          const wEnd = i === 3 ? cycleEnd : addDays(wStart, 6);
+          return {
+            name: `Week ${i + 1}`,
+            label: wStart.getTime() > cycleEnd.getTime()
+              ? '—'
+              : `${format(wStart, 'd MMM')}–${format(wEnd.getTime() > cycleEnd.getTime() ? cycleEnd : wEnd, 'd')}`,
+            amount: 0,
+            count: 0,
+          };
+        });
 
     periodExpenses.forEach(t => {
-      const day = new Date(t.date).getDate();
-      // Standard 7-day calendar weeks: Days 1-7, 8-14, 15-21, 22+
-      const idx = Math.min(3, Math.floor((day - 1) / 7));
-      weeks[idx].amount += t.amount;
-      weeks[idx].count += 1;
+      if (isStandardMonthStart) {
+        const day = new Date(t.date).getDate();
+        const idx = Math.min(3, Math.floor((day - 1) / 7));
+        weeks[idx].amount += t.amount;
+        weeks[idx].count += 1;
+      } else {
+        const offset = Math.max(0, differenceInDays(startOfDay(new Date(t.date)), cycleStart));
+        const idx = Math.min(3, Math.floor(offset / 7));
+        weeks[idx].amount += t.amount;
+        weeks[idx].count += 1;
+      }
     });
 
     const maxWeekSpend = Math.max(1, ...weeks.map(w => w.amount));
     return { weeks, maxWeekSpend };
-  }, [periodExpenses]);
+  }, [periodExpenses, activeDateRange.start, activeDateRange.end, timeFilter]);
 
   // 6. Chart End Label
   const chartEndLabel = useMemo(() => {
     if (timeFilter === 'week') return 'End of Week';
-    if (timeFilter === 'current') return 'End of Month';
+    if (timeFilter === 'current') {
+      const monthEnd = startOfDay(endOfMonth(activeDateRange.end));
+      const cycleEnd = startOfDay(activeDateRange.end);
+      return cycleEnd.getTime() === monthEnd.getTime()
+        ? 'End of Month'
+        : format(activeDateRange.end, 'MMM d');
+    }
     return `End of ${format(activeDateRange.end, 'MMM yyyy')}`;
   }, [timeFilter, activeDateRange.end]);
 

@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { WifiOff, RefreshCw, CheckCircle2, X } from 'lucide-react';
+import { WifiOff, RefreshCw, CheckCircle2, AlertTriangle, X } from 'lucide-react';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { useStore } from '../../store/useStore';
-import { flushPendingSyncQueue } from '../../lib/supabaseSync';
+import { flushPendingSyncQueue, lastSyncError, lastDiscardedCount, clearSyncAlerts } from '../../lib/supabaseSync';
 
 export function NetworkStatusPill() {
   const { isOnline } = useNetworkStatus();
@@ -12,6 +12,7 @@ export function NetworkStatusPill() {
 
   const [isOpen, setIsOpen] = useState(false);
   const [showSyncedSuccess, setShowSyncedSuccess] = useState(false);
+  const [discardWarning, setDiscardWarning] = useState<{ count: number; error: string | null } | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isManualSyncing, setIsManualSyncing] = useState(false);
   const prevPendingCountRef = useRef(pendingCount);
@@ -24,12 +25,17 @@ export function NetworkStatusPill() {
     const justFlushedQueue = prevPendingCountRef.current > 0 && pendingCount === 0 && isOnline;
 
     if (justReconnected || justFlushedQueue) {
-      setShowSyncedSuccess(true);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = setTimeout(() => {
+      if (justFlushedQueue && lastDiscardedCount > 0) {
         setShowSyncedSuccess(false);
-        setIsOpen(false);
-      }, 2500);
+        setDiscardWarning({ count: lastDiscardedCount, error: lastSyncError });
+      } else {
+        setShowSyncedSuccess(true);
+        if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        timeoutRef.current = setTimeout(() => {
+          setShowSyncedSuccess(false);
+          setIsOpen(false);
+        }, 2500);
+      }
     }
 
     prevOnlineRef.current = isOnline;
@@ -52,8 +58,8 @@ export function NetworkStatusPill() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen]);
 
-  // If online, 0 pending, and no success pulse, render nothing (completely clean top corner)
-  if (isOnline && pendingCount === 0 && !showSyncedSuccess) {
+  // If online, 0 pending, no warning, and no success pulse, render nothing (completely clean top corner)
+  if (isOnline && pendingCount === 0 && !showSyncedSuccess && !discardWarning) {
     return null;
   }
 
@@ -103,6 +109,15 @@ export function NetworkStatusPill() {
             {pendingCount}
           </span>
         </button>
+      ) : discardWarning ? (
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          className="relative w-8 h-8 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center shadow-lg backdrop-blur-md active:scale-95 transition-all cursor-pointer"
+          title="Some offline items could not be synced"
+        >
+          <AlertTriangle size={15} />
+        </button>
       ) : showSyncedSuccess ? (
         <button
           type="button"
@@ -127,6 +142,10 @@ export function NetworkStatusPill() {
                 <div className="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0">
                   <RefreshCw size={15} className="animate-spin" />
                 </div>
+              ) : discardWarning ? (
+                <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                  <AlertTriangle size={15} />
+                </div>
               ) : (
                 <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
                   <CheckCircle2 size={15} />
@@ -138,6 +157,8 @@ export function NetworkStatusPill() {
                     ? 'Offline Mode'
                     : pendingCount > 0
                     ? 'Syncing with Cloud'
+                    : discardWarning
+                    ? 'Sync Warning'
                     : 'Cloud Synchronized'}
                 </h4>
                 <p className="text-[10px] text-zinc-400">
@@ -145,6 +166,8 @@ export function NetworkStatusPill() {
                     ? 'Working locally on device'
                     : pendingCount > 0
                     ? `${pendingCount} item(s) uploading`
+                    : discardWarning
+                    ? `${discardWarning.count} item(s) skipped`
                     : 'All changes saved to cloud'}
                 </p>
               </div>
@@ -212,6 +235,28 @@ export function NetworkStatusPill() {
                   Clear Stuck Queue
                 </button>
               </>
+            ) : discardWarning ? (
+              <div className="space-y-2">
+                <p className="text-amber-400 font-medium">
+                  {discardWarning.count} stale/invalid item(s) were removed from the sync queue because Supabase rejected them.
+                </p>
+                {discardWarning.error && (
+                  <p className="text-[10px] text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-2 py-1.5 break-words">
+                    {discardWarning.error}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearSyncAlerts();
+                    setDiscardWarning(null);
+                    setIsOpen(false);
+                  }}
+                  className="w-full py-1.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
             ) : (
               <p className="text-emerald-400 font-medium">
                 ✓ Your budget and transactions are fully synchronized with your PaceWise cloud account.

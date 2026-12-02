@@ -25,12 +25,15 @@ import {
   Tag,
   DownloadCloud,
   RefreshCw,
-  CheckCircle2
+  CheckCircle2,
+  Calendar
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { format, differenceInDays, startOfDay } from 'date-fns';
 import { cn } from '../utils/cn';
 
 import { ConfirmModal } from '../components/modals/ConfirmModal';
+import { BudgetDurationModal } from '../components/modals/BudgetDurationModal';
 import { useStore } from '../store/useStore';
 import { deleteAllUserData, deleteUserAccount, resetSyncFlag } from '../lib/supabaseSync';
 import { useAppUpdate } from '../hooks/useAppUpdate';
@@ -45,6 +48,7 @@ export function Profile() {
   const [isSignOutConfirmOpen, setIsSignOutConfirmOpen] = useState(false);
   const [isDeleteDataModalOpen, setIsDeleteDataModalOpen] = useState(false);
   const [isDeleteAccountModalOpen, setIsDeleteAccountModalOpen] = useState(false);
+  const [isDurationModalOpen, setIsDurationModalOpen] = useState(false);
   const [showDangerZone, setShowDangerZone] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -430,6 +434,30 @@ export function Profile() {
 
           <hr className="border-[var(--color-gray-light)]" />
 
+          {/* Budget Cycle & Duration */}
+          <button
+            type="button"
+            onClick={() => setIsDurationModalOpen(true)}
+            className="w-full flex items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-[var(--color-surface-light)] hover:bg-[var(--color-gray-light)]/50 border border-[var(--color-gray-light)] transition-all group cursor-pointer text-left"
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-red-500/10 text-[var(--color-primary)] flex items-center justify-center font-bold shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+                <Calendar size={20} />
+              </div>
+              <div>
+                <p className="font-bold text-sm sm:text-base text-[var(--color-dark)] group-hover:text-[var(--color-primary)] transition-colors">
+                  Budget Cycle & Duration
+                </p>
+                <p className="text-xs text-[var(--color-gray-dark)] mt-0.5">
+                  {config.startDate && config.endDate
+                    ? `${format(new Date(config.startDate), 'dd MMM')} – ${format(new Date(config.endDate), 'dd MMM yyyy')} (${Math.max(1, differenceInDays(startOfDay(new Date(config.endDate)), startOfDay(new Date(config.startDate))) + 1)} days)`
+                    : 'Customize start & end dates (e.g. 1st – 14th)'}
+                </p>
+              </div>
+            </div>
+            <ChevronRight size={18} className="text-[var(--color-gray-dark)] group-hover:text-[var(--color-primary)] group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
+          </button>
+
           {/* Categories & Customization Quick Link */}
           <Link 
             to="/categories"
@@ -715,6 +743,12 @@ export function Profile() {
         variant="destructive"
         requiredMatchText="DELETE MY ACCOUNT"
         isLoading={isDeleting}
+      />
+
+      {/* Budget Duration Modal */}
+      <BudgetDurationModal
+        isOpen={isDurationModalOpen}
+        onClose={() => setIsDurationModalOpen(false)}
       />
     </div>
   );

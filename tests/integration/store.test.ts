@@ -3,6 +3,7 @@ import { useStore, storePersistConfig } from '../../src/store/useStore';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { parseLocalDate, getLocalDateString } from '../../src/utils/dateUtils';
 import { calculateBudget } from '../../src/features/budget/budgetEngine';
+import { computeNextRolloverDates } from '../../src/hooks/useMonthRollover';
 
 // Mock Supabase
 vi.mock('../../src/lib/supabase', () => {
@@ -1222,6 +1223,89 @@ describe('Hardening & Cascade Deletion Logic', () => {
       );
       expect(decStats.totalIncoming).toBe(8000);
       expect(decStats.moneyLeft).toBe(8000); // -300 carried deficit + 8000 income + 300 repayment = 8000
+    });
+
+    it('37. computeNextRolloverDates rolls mid-month end (14th) to 15th-end, and month-end to full next month', () => {
+      // Case 1: Ended on Dec 14, today is Dec 15 -> Dec 15 to Dec 31
+      const midMonth = computeNextRolloverDates(
+        new Date(2026, 11, 14).toISOString(),
+        new Date(2026, 11, 15, 9, 0, 0)
+      );
+      expect(new Date(midMonth.start).getDate()).toBe(15);
+      expect(new Date(midMonth.start).getMonth()).toBe(11);
+      expect(new Date(midMonth.end).getDate()).toBe(31);
+      expect(new Date(midMonth.end).getMonth()).toBe(11);
+
+      // Case 2: Ended on Dec 31, today is Jan 1 -> Jan 1 to Jan 31
+      const nextMonth = computeNextRolloverDates(
+        new Date(2026, 11, 31).toISOString(),
+        new Date(2027, 0, 1, 9, 0, 0)
+      );
+      expect(new Date(nextMonth.start).getDate()).toBe(1);
+      expect(new Date(nextMonth.start).getMonth()).toBe(0);
+      expect(new Date(nextMonth.end).getDate()).toBe(31);
+      expect(new Date(nextMonth.end).getMonth()).toBe(0);
+    });
+
+    it('38. Custom duration presets can be added, deleted, and reset in store without hardcoding', () => {
+      const store = useStore.getState();
+      const initialCount = store.durationPresets.length;
+      expect(initialCount).toBe(3);
+
+      store.addDurationPreset({
+        label: '1st – 10th',
+        kind: 'month_days',
+        startDay: 1,
+        endDay: 10,
+      });
+      store.addDurationPreset({
+        label: 'Weekly (7d)',
+        kind: 'fixed_days',
+        daysCount: 7,
+      });
+
+      expect(useStore.getState().durationPresets).toHaveLength(5);
+      const added = useStore.getState().durationPresets.find(p => p.label === 'Weekly (7d)')!;
+      expect(added.kind).toBe('fixed_days');
+      expect(added.daysCount).toBe(7);
+
+      store.deleteDurationPreset(added.id);
+      expect(useStore.getState().durationPresets).toHaveLength(4);
+
+      store.resetDurationPresets();
+      expect(useStore.getState().durationPresets).toHaveLength(3);
+    });
+
+    it('39. Manual duration edit with skipRollover does not trigger rollover or double-count totalMoney, and offline deleteNote cancels pending insert', async () => {
+      useAuthStore.setState({ user: { id: 'user-a' } as any });
+      const store = useStore.getState();
+
+      store.setConfig({
+        totalMoney: 5000,
+        startDate: '2026-12-01T00:00:00.000Z',
+        endDate: '2026-12-31T23:59:59.999Z',
+        currency: '₹',
+        theme: 'system',
+      });
+
+      // Manual forward startDate edit (like choosing "15th – End" in BudgetDurationModal)
+      await store.updateConfig(
+        {
+          startDate: '2026-12-15T00:00:00.000Z',
+          endDate: '2026-12-31T23:59:59.999Z',
+        },
+        { skipRollover: true }
+      );
+
+      expect(useStore.getState().config.totalMoney).toBe(5000);
+      expect(useStore.getState().transactions.some(t => t.category === 'Rollover')).toBe(false);
+
+      // Offline note create -> update -> delete should leave 0 note items in pendingSyncQueue
+      const noteId = store.addNote({ title: 'Temp', content: 'Draft' });
+      store.updateNote(noteId, { content: 'Edited' });
+      store.deleteNote(noteId);
+
+      expect(useStore.getState().pendingSyncQueue.some(q => q.table === 'notes')).toBe(false);
     });
   });
 });

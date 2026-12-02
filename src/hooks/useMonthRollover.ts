@@ -1,6 +1,34 @@
 import { useEffect } from 'react';
 import { useStore, getBudgetDatesForDate } from '../store/useStore';
-import { startOfDay } from 'date-fns';
+import { startOfDay, addDays } from 'date-fns';
+
+/**
+ * Computes the next budget cycle start and end dates when `now` has passed `oldEndDate`.
+ * - If `oldEndDate` ended mid-month within the current calendar month (e.g. 14th),
+ *   rolls over to `oldEnd + 1 day` (15th) through the last day of the current month.
+ * - Otherwise (month-end or skipped month), rolls into the full current calendar month.
+ */
+export function computeNextRolloverDates(oldEndDate: string, now: Date = new Date()): { start: string; end: string } {
+  const fullMonth = getBudgetDatesForDate(now);
+  const parsedOldEnd = new Date(oldEndDate);
+  if (Number.isNaN(parsedOldEnd.getTime())) {
+    return fullMonth;
+  }
+
+  const nextDay = startOfDay(addDays(startOfDay(parsedOldEnd), 1));
+  const sameYearAndMonth =
+    nextDay.getFullYear() === now.getFullYear() &&
+    nextDay.getMonth() === now.getMonth();
+
+  if (sameYearAndMonth && nextDay.getDate() > 1) {
+    return {
+      start: nextDay.toISOString(),
+      end: fullMonth.end,
+    };
+  }
+
+  return fullMonth;
+}
 
 export function useMonthRollover() {
   const { config, updateConfig, isHydrated } = useStore();
@@ -15,10 +43,9 @@ export function useMonthRollover() {
       const endOfBudget = startOfDay(new Date(config.endDate)).getTime();
 
       if (todayStart > endOfBudget) {
-        // We have passed the end date of the current budget period.
-        // Automatically roll over to the new month, resetting totalMoney to 0 so
-        // updateConfig's Rollover transaction carries the exact ending surplus or deficit.
-        const newDates = getBudgetDatesForDate(now);
+        // Automatically roll over to the remainder of the month (if mid-month) or full next month,
+        // resetting totalMoney to 0 so updateConfig's Rollover transaction carries the exact ending balance.
+        const newDates = computeNextRolloverDates(config.endDate, now);
         updateConfig({
           totalMoney: 0,
           startDate: newDates.start,
