@@ -1,151 +1,116 @@
 # PaceWise
 
-An intelligent student budgeting app designed to help you manage your monthly allowance, daily spending, carry-forward balance, and shared expenses.
+An offline-first personal expense, daily pacing, shared bill, and budget tracker for **Web** and **Android**.
 
 > **Spend smarter. Stay on pace.**
 
+---
+
 ## ✨ Features
 
-- 🔐 **Email/Password Authentication** – Secure login and signup.
-- 💰 **Monthly Budget Management** – Set your total allowance and track it across the month.
-- 📊 **Daily Spending Budget** – Dynamically calculates how much you can spend *today*.
-- 🔄 **Carry-Forward Budgeting** – Unspent daily allowance carries forward to future days.
-- 📅 **Month-End Rollover** – Automatically carry your unspent balance into your next budget period.
-- 💸 **Expense & Income Tracking** – Log transactions with categories, dates, and payment methods.
-- 👥 **People / Debt Tracking** – Track who owes you and who you owe, complete with settlement flows.
-- 📈 **Spending Insights** – Visual breakdowns of your spending habits and category totals.
-- 👤 **Profile Management** – Manage your display name and account settings.
-- 🎨 **Light / Dark / System Themes** – Beautiful, native-feeling UI in any lighting condition.
-- 📱 **Responsive Mobile Interface** – Highly optimized for touch devices with safe-area handling.
-- ☁️ **Supabase Cloud Persistence** – Real-time, isolated cloud database syncing.
+- ⚡ **Dynamic Daily Pacing (`/d Boost`)** – Automatically calculates Today's Safe-to-Spend allowance, Carry Forward surplus, Sustainable Live Pace, and Buffer Days.
+- 📅 **Custom Budget Duration & Dynamic Presets** – Customize any start/end date (e.g., `1st – 14th`) from the Dashboard `days left` pill or Profile, or build custom **Month Days** / **Fixed Days** presets.
+- 🔄 **Smart Auto-Rollover (Surplus & Deficit)** – Mid-month cycles (e.g., `1st – 14th`) automatically roll into `15th – End of Month`, carrying forward exact ending surpluses or negative deficits without double-counting.
+- 🔥 **Effective Purchasing Power** – Displays net effective balance (`Money Left + Friend Debts`), with full equation breakdown when in budget deficit.
+- 📝 **Standalone Notes (`/notes`)** – Offline-first personal scratchpad on the Dashboard and `/notes` with color tags, pinning, search, and Supabase cloud sync (completely decoupled from budget math).
+- ⚡ **Floating Quick Actions Speed-Dial** – Collapsible bottom-right action menu for instant **Expense**, **Income**, **Pay Bill**, and **Person** logging.
+- 👥 **People, IOUs & Groups** – Track **Lent**, **Borrowed**, and **Paid for Me** debts with 2-decimal zero-residue settlements, multi-payer **Groups**, and receipt image attachments.
+- 📈 **Spending Insights** – Category distribution rings, custom cycle weekly progression, and historical period scopes (`This Month`, `Last Month`, `Custom`).
+- 🔐 **Email/Password & Google OAuth** – Secure Supabase Auth with Web redirect and native Android deep-linking (`com.pacewise.app://auth-callback`).
+- ☁️ **Offline-First & Auto-Retry Sync** – Instant `localStorage` persistence with background `pendingSyncQueue` auto-retry every 10s and transparent sync status.
+- 📱 **Web & Android Native (Capacitor 8)** – Responsive mobile/desktop UI, hardware back-button support, biometric/camera integration, and in-app APK updater.
+
+---
 
 ## 🛠️ Tech Stack
 
-- **React** – UI Library
-- **TypeScript** – Type safety
-- **Vite** – Build tool
-- **Tailwind CSS** – Styling
-- **Zustand** – Global state management
-- **Supabase** – Backend (PostgreSQL, Auth, RLS)
-- **Recharts** – Data visualization
-- **Lucide React** – Iconography
-- **Vitest** – Integration testing
-- **Vercel** – Production deployment
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Lucide React
+- **State & Persistence:** Zustand (offline-first `localStorage` + `pendingSyncQueue`)
+- **Backend:** Supabase (PostgreSQL, Auth, Row Level Security)
+- **Mobile Native:** Capacitor 8 (Android APK, FileProvider, `AppUpdaterPlugin`)
+- **Testing:** Vitest (unit & integration test suites)
+
+---
 
 ## 🏗️ Architecture
 
-PaceWise is a heavily client-optimized Single Page Application (SPA). 
+PaceWise is an offline-first Single Page Application (SPA) packaged for Web (Vercel) and Android (Capacitor).
 
 **Data Flow:**
-1. **Authentication:** Supabase handles secure Email/Password authentication.
-2. **PostgreSQL / RLS:** The database enforces Row Level Security, ensuring users can only read/write their own rows.
-3. **Zustand State:** Once authenticated, user data is fetched into a global Zustand store.
-4. **Offline Resilience:** The store caches data locally (`pacewise-storage-${userId}`), allowing for instant optimistic UI updates before syncing back to the cloud.
+1. **Authentication:** Supabase handles Email/Password and Google OAuth (`com.pacewise.app://auth-callback` on Android).
+2. **Offline-First Local Store:** All mutations update Zustand + `localStorage` immediately with zero network latency.
+3. **Background Cloud Sync:** Online mutations write directly to Supabase; offline or transient failures enqueue into `pendingSyncQueue` and auto-retry every 10 seconds when online.
+4. **PostgreSQL / RLS:** Row Level Security ensures every user can only read and write their own rows.
 
-## 🔐 Authentication
+---
 
-PaceWise uses Supabase Auth for its security layer. 
-- **Supported:** Email signup, email confirmation, email login, password reset, and session restoration.
-- **Data Isolation:** User sessions are strictly isolated. Upon logout, local state and caches are securely purged.
-- **Note:** Google OAuth is intentionally disabled in the current production configuration.
+## ☁️ Supabase Database Tables
 
-## ☁️ Data & Persistence
+All tables are isolated by `user_id` via Row Level Security (RLS):
+- `profiles` – User display names and account metadata.
+- `budget_configs` – Active budget cycle (`start_date`, `end_date`), `total_money`, currency, and theme.
+- `transactions` – Expenses, income, bills, rollovers, and person debt entries.
+- `people` – Friends and rolling net debt balances.
+- `notes` – Standalone personal notes (`supabase/add_notes_table.sql`).
 
-Authenticated user data is robustly persisted in the Supabase PostgreSQL database. 
-
-The application utilizes four primary tables, entirely isolated via Row Level Security (RLS):
-- `profiles` – User display names and avatars.
-- `budget_configs` – The user's active budget period, allowance, and theme settings.
-- `transactions` – Every expense, income, and bill.
-- `people` – Tracked friends and their rolling debt balances.
-
-## 💰 Budget System
-
-PaceWise answers the question: *"How much can I spend today?"*
-
-- **Starting Allowance:** You set a total amount for the month.
-- **Daily Budget:** The app divides your allowance across the days in your budget period.
-- **Carry-Forward:** If your daily budget is ₹200 and you only spend ₹100, the remaining ₹100 is automatically carried forward to give you a larger budget tomorrow.
-- **Month Rollover:** At the end of the month, unspent funds can be rolled over as a starting balance for the next month.
-
-## 📱 Responsive Design
-
-PaceWise looks and feels like a native application across all devices:
-- **Desktop:** Features a persistent left-hand navigation sidebar and expansive card layouts.
-- **Mobile/Tablet:** Transitions seamlessly to a compact bottom navigation bar. It is rigorously tested against Apple Human Interface Guidelines for 44px minimum touch targets and iOS Home Indicator safe areas.
+---
 
 ## 🚀 Getting Started
 
-### 1. Clone the repository
+### 1. Clone & Install
 ```bash
 git clone https://github.com/abhinavbharti2345/PaceWise.git
 cd PaceWise
-```
-
-### 2. Install dependencies
-```bash
 npm install
 ```
 
-### 3. Configure Environment Variables
-Create a `.env` file in the root directory. You will need to provide your Supabase project credentials.
+### 2. Configure Environment Variables
+Create a `.env` file in the root directory:
 ```env
 VITE_SUPABASE_URL="your_supabase_project_url"
-VITE_SUPABASE_ANON_KEY="your_supabase_anon_key"
+VITE_SUPABASE_PUBLISHABLE_KEY="your_supabase_publishable_key"
 ```
-*(Never commit your `.env` file or expose your Service Role keys!)*
+*(Never commit `.env` or expose Service Role keys.)*
 
-### 4. Run the development server
+### 3. Database Setup
+1. Open the **SQL Editor** in your Supabase dashboard.
+2. Run `Docs/supabase-schema.sql` for core tables and RLS policies.
+3. Run `supabase/add_notes_table.sql` to enable cloud-synced Notes.
+
+### 4. Development & Build
 ```bash
-npm run dev
+npm run dev       # Start local dev server
+npm run build     # Type-check (tsc -b) and build production bundle
+npx vitest run    # Run unit & integration test suites
 ```
 
-### 5. Build for production
+### 5. Android APK Build
 ```bash
-npm run build
+npx cap sync android
+cmd /c "cd android && gradlew.bat assembleRelease"
 ```
 
-## 🗄️ Supabase Setup
-
-To use PaceWise, you need an active Supabase project. 
-
-1. Create a new project on [Supabase](https://supabase.com).
-2. Open the SQL Editor in your Supabase dashboard.
-3. Copy the contents of `Docs/supabase-schema.sql` and run it. 
-4. This script will automatically create the required tables, triggers, and RLS policies. 
-
-*Note: Do not run the initial schema script multiple times on the same database, as it will attempt to recreate existing tables.*
+---
 
 ## 🧪 Testing
-
-PaceWise includes a rigorous integration test suite to verify mathematical calculations, user isolation, and state hydration.
 
 ```bash
 npx vitest run
 ```
-*(Current Audit Status: 15/15 tests passing)*
+*(85/85 tests passing across 5 test files covering budget engine, group splits, insights period scope, store isolation, rollover math, notes, and custom duration presets.)*
 
-## 🌐 Deployment
-
-PaceWise is optimized for deployment on Vercel. 
-- SPA routing rewrites are configured in `vercel.json` so that deep-linking (e.g., navigating directly to `/transactions`) resolves correctly without returning 404 errors.
-- Ensure your `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are added to your Vercel Environment Variables.
+---
 
 ## 📁 Project Structure
 
 ```text
 src/
-├── components/      # Reusable UI components (buttons, modals, cards)
-├── features/        # Complex business logic (e.g., budgetEngine.ts)
-├── lib/             # Third-party integrations (Supabase client)
-├── pages/           # Main route views (Dashboard, Transactions, etc.)
-├── store/           # Zustand global state and persistence
-├── utils/           # Helper functions (formatting, dates)
-└── App.tsx          # Router configuration
+├── components/      # Reusable UI components, modals (BudgetDurationModal, NoteModal, etc.)
+├── features/        # Core calculation engines (budgetEngine.ts, groupEngine.ts)
+├── hooks/           # Custom hooks (useMonthRollover, useAppUpdate, useNetworkStatus)
+├── lib/             # Supabase client, offline sync engine, modalStack, receiptStorage
+├── pages/           # Route views (Dashboard, Transactions, People, Groups, Insights, Notes, Profile, Guide)
+├── store/           # Zustand stores (useStore, useAuthStore, useGroupStore)
+├── utils/           # Currency, date, and category helpers
+└── App.tsx          # Router, auth guard, and native deep-link handler
 ```
-
-## 🔒 Security Notes
-
-- **Row Level Security (RLS):** All data is protected at the database level. Even if a user attempts to manipulate the API, Supabase will reject queries targeting another user's `user_id`.
-- **Public Keys Only:** The frontend only uses the public `ANON_KEY`. 
-- **Local Storage:** PaceWise stores encrypted session tokens and minimal cached state locally, all of which are destroyed upon user logout.

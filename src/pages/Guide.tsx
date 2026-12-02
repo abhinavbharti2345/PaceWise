@@ -378,35 +378,52 @@ const GUIDE_SECTIONS: GuideSection[] = [
   {
     id: 'budget',
     category: 'budget',
-    title: '9. Budget Cycles & Month-End Rollover',
-    subtitle: 'Configuring monthly cycles, total incoming funds, and rollover rules',
+    title: '9. Budget Duration, Presets & Rollover',
+    subtitle: 'Custom pacing windows, dynamic presets, and smart surplus/deficit rollover',
     icon: Calendar,
     badge: 'Budgeting',
-    summary: 'Set your budget dates, add extra income mid-month, and transition smoothly into new monthly cycles.',
-    keywords: ['budget', 'cycle', 'rollover', 'total budget', 'total incoming', 'added money', 'income', 'month end', 'surplus', 'deficit recovery'],
+    summary: 'Set any custom start & end date (like 1st–14th), create reusable presets, and let PaceWise automatically roll over remaining balances.',
+    keywords: ['budget', 'cycle', 'duration', 'custom', 'presets', '14th', '15th', 'rollover', 'total budget', 'total incoming', 'added money', 'income', 'month end', 'surplus', 'deficit recovery', 'notes', 'scratchpad'],
     cards: [
       {
-        title: 'Total Budget & Incoming Money Pool',
-        description: 'Your monthly budget represents your total incoming discretionary pool for the cycle.',
-        badge: 'Income Pool',
-        formula: 'Total Budget = Starting Budget + Additional Income Added Mid-Month',
+        title: 'Custom Duration & Dynamic Presets',
+        description: 'Tap the "X days left" pill on the Dashboard hero card (or Budget Cycle & Duration in Profile) to pace over any custom window.',
+        badge: 'Flexible Window',
         details: [
-          'Adding salary bonuses or freelance income mid-month expands your budget pool dynamically.',
+          'Use Quick Presets (1st–14th, 15th–End, Full Month) or tap Edit to create custom Month-Day or Fixed-Day presets.',
+          'Shortening your End Date mid-cycle recalculates your daily pace immediately without triggering a rollover.'
+        ]
+      },
+      {
+        title: 'Smart Remainder-of-Month & Deficit Rollover',
+        description: 'When your active period ends, PaceWise carries forward your exact ending surplus or negative deficit.',
+        badge: 'Auto-Rollover',
+        details: [
+          'Mid-Month End (e.g. 1st–14th): Automatically rolls into 15th–End of Month, then into the full next month.',
+          'Deficit Carry-Forward: Negative balances (e.g. from lending cash) carry over accurately so repayments + new income net cleanly.'
+        ]
+      },
+      {
+        title: 'Total Budget & Incoming Money Pool',
+        description: 'Your cycle budget represents your total incoming discretionary pool.',
+        badge: 'Income Pool',
+        formula: 'Total Budget = Starting Budget + Additional Income Added Mid-Cycle',
+        details: [
+          'Adding salary bonuses or freelance income expands your budget pool dynamically.',
           'Hero card displays "of ₹X,XXX total budget" accurately reflecting all incoming funds.'
         ]
       },
       {
-        title: 'Month-End Cycle Rollover',
-        description: 'When your monthly billing period ends, PaceWise allows you to start a fresh cycle cleanly.',
-        badge: 'Cycle Transition',
+        title: 'Standalone Notes Scratchpad',
+        description: 'Jot down checklists, reminders, or trip plans right from the Dashboard Notes card or the /notes workspace.',
+        badge: 'Decoupled',
         details: [
-          'Surplus Rollover: Unspent discretionary savings can be added to your new month\'s starting pool.',
-          'Deficit Recovery: If you ended in deficit, carry it forward to stay accountable and recover balance.',
-          'Past cycles remain permanently archived for historical Insights comparison.'
+          'Completely separate from your budget math, transactions, and friend ledgers.',
+          'Supports color tags, pinning, instant search, and offline-first Supabase cloud sync.'
         ]
       }
     ],
-    proTip: 'Align your budget cycle dates with your actual salary deposit date (e.g. 1st to 30th or 5th to 4th) in Settings for the most natural pacing.'
+    proTip: 'Tap "X days left" on the Dashboard hero card anytime to switch between half-month pacing (1st–14th) and full-month pacing.'
   }
 ];
 
@@ -467,9 +484,15 @@ const FAQS: FaqItem[] = [
   },
   {
     category: 'budget',
-    question: 'What happens at the end of the month with leftover money or deficits?',
-    answer: 'PaceWise supports Month-End Rollover. At the end of your monthly cycle, any remaining discretionary savings can roll over into next month\'s starting pool. If you ended with a deficit, you can carry it forward into the new cycle to stay accountable and recover balance.',
-    keywords: ['budget', 'rollover', 'month end', 'leftover', 'deficit']
+    question: 'How do Custom Budget Duration (e.g. 1st–14th) and Smart Rollover work?',
+    answer: 'Tap the "X days left" pill on the Dashboard hero card (or Budget Cycle & Duration in Profile) to pick any custom Start and End Date or customize your own Quick Presets. If your cycle ends mid-month (like the 14th), PaceWise automatically rolls over into the 15th through the end of the month, carrying forward your exact ending surplus or deficit.',
+    keywords: ['duration', 'custom', '14th', '15th', 'presets', 'rollover', 'budget', 'leftover', 'deficit']
+  },
+  {
+    category: 'general' as any,
+    question: 'Are Notes connected to my budget or friend debts?',
+    answer: 'No! The Notes scratchpad (on the Dashboard and /notes) is completely standalone and decoupled from your budget math, transactions, and friend balances. Notes save offline-first and sync across your Web and Android devices via Supabase.',
+    keywords: ['notes', 'scratchpad', 'reminders', 'sync', 'budget']
   }
 ];
 
