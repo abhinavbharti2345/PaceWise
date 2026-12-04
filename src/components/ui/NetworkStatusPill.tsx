@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { WifiOff, RefreshCw, CheckCircle2, AlertTriangle, X } from 'lucide-react';
+import { WifiOff, RefreshCw, CheckCircle2, AlertTriangle, X, DownloadCloud } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { useStore } from '../../store/useStore';
+import { useUpdateStore } from '../../hooks/useAppUpdate';
 import { flushPendingSyncQueue, lastSyncError, lastDiscardedCount, clearSyncAlerts } from '../../lib/supabaseSync';
 
 export function NetworkStatusPill() {
@@ -9,6 +11,10 @@ export function NetworkStatusPill() {
   const pendingQueue = useStore((state) => state.pendingSyncQueue) || [];
   const clearPendingQueue = useStore((state) => state.clearPendingQueue);
   const pendingCount = pendingQueue.length;
+  const isNative = Capacitor.isNativePlatform();
+  const hasUpdate = useUpdateStore((state) => (isNative ? state.hasUpdate : false));
+  const latestVersion = useUpdateStore((state) => state.latestVersion);
+  const openUpdateModal = useUpdateStore((state) => state.openModal);
 
   const [isOpen, setIsOpen] = useState(false);
   const [showSyncedSuccess, setShowSyncedSuccess] = useState(false);
@@ -58,8 +64,8 @@ export function NetworkStatusPill() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen]);
 
-  // If online, 0 pending, no warning, and no success pulse, render nothing (completely clean top corner)
-  if (isOnline && pendingCount === 0 && !showSyncedSuccess && !discardWarning) {
+  // If online, 0 pending, no warning, no success pulse, and no pending app update, render nothing
+  if (isOnline && pendingCount === 0 && !showSyncedSuccess && !discardWarning && !hasUpdate) {
     return null;
   }
 
@@ -127,6 +133,16 @@ export function NetworkStatusPill() {
         >
           <CheckCircle2 size={16} />
         </button>
+      ) : hasUpdate ? (
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          className="relative w-8 h-8 rounded-full bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-400 flex items-center justify-center shadow-lg backdrop-blur-md active:scale-95 transition-all cursor-pointer"
+          title={`Update v${latestVersion} available — Tap for details`}
+        >
+          <DownloadCloud size={15} />
+          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-indigo-500 border border-[#141416] animate-pulse" />
+        </button>
       ) : null}
 
       {/* Popover Card showing full text when clicked */}
@@ -146,9 +162,13 @@ export function NetworkStatusPill() {
                 <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
                   <AlertTriangle size={15} />
                 </div>
-              ) : (
+              ) : showSyncedSuccess ? (
                 <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
                   <CheckCircle2 size={15} />
+                </div>
+              ) : (
+                <div className="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0">
+                  <DownloadCloud size={15} />
                 </div>
               )}
               <div>
@@ -159,7 +179,9 @@ export function NetworkStatusPill() {
                     ? 'Syncing with Cloud'
                     : discardWarning
                     ? 'Sync Warning'
-                    : 'Cloud Synchronized'}
+                    : showSyncedSuccess
+                    ? 'Cloud Synchronized'
+                    : `Update v${latestVersion} Ready`}
                 </h4>
                 <p className="text-[10px] text-zinc-400">
                   {!isOnline
@@ -168,7 +190,9 @@ export function NetworkStatusPill() {
                     ? `${pendingCount} item(s) uploading`
                     : discardWarning
                     ? `${discardWarning.count} item(s) skipped`
-                    : 'All changes saved to cloud'}
+                    : showSyncedSuccess
+                    ? 'All changes saved to cloud'
+                    : 'New PaceWise APK available'}
                 </p>
               </div>
             </div>
@@ -257,10 +281,29 @@ export function NetworkStatusPill() {
                   Dismiss
                 </button>
               </div>
-            ) : (
+            ) : showSyncedSuccess ? (
               <p className="text-emerald-400 font-medium">
                 ✓ Your budget and transactions are fully synchronized with your PaceWise cloud account.
               </p>
+            ) : null}
+
+            {hasUpdate && (
+              <div className="pt-1 space-y-2">
+                <p className="text-zinc-300">
+                  PaceWise <span className="font-bold text-indigo-400">v{latestVersion}</span> is available to download and install.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    openUpdateModal();
+                  }}
+                  className="w-full py-1.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
+                >
+                  <DownloadCloud size={13} />
+                  View & Install Update
+                </button>
+              </div>
             )}
           </div>
         </div>

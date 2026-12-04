@@ -4,13 +4,14 @@ import { Capacitor } from '@capacitor/core';
 
 export const GITHUB_OWNER = 'abhinavbharti2345';
 export const GITHUB_REPO = 'PaceWise';
-export const CURRENT_VERSION = '1.2.8';
+export const CURRENT_VERSION = '1.2.9';
 
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
 export const DEFAULT_FALLBACK_APK_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest/download/PaceWise.apk`;
 
 const STORAGE_KEY_LAST_CHECK = 'pacewise_last_update_check';
-const STORAGE_KEY_DISMISSED_TAG = 'pacewise_dismissed_update_tag';
+const STORAGE_KEY_LAST_PROMPTED = 'pacewise_last_update_prompted';
+const STORAGE_KEY_CACHED_UPDATE = 'pacewise_cached_update';
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export interface UpdateInfo {
@@ -59,6 +60,33 @@ interface UpdateStoreState extends UpdateInfo {
   openModal: () => void;
 }
 
+function loadCachedUpdate(): Partial<UpdateStoreState> {
+  if (!Capacitor.isNativePlatform()) return {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_CACHED_UPDATE);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (parsed?.latestVersion && compareSemVer(parsed.latestVersion, CURRENT_VERSION) > 0) {
+      return {
+        hasUpdate: true,
+        latestVersion: parsed.latestVersion,
+        tagName: parsed.tagName || `v${parsed.latestVersion}`,
+        releaseNotes: parsed.releaseNotes || '',
+        downloadUrl: parsed.downloadUrl || DEFAULT_FALLBACK_APK_URL,
+        publishedAt: parsed.publishedAt,
+        isMandatory: !!parsed.isMandatory,
+        checkStatus: 'update-available',
+        statusMessage: `Version ${parsed.latestVersion} is available!`,
+      };
+    }
+    localStorage.removeItem(STORAGE_KEY_CACHED_UPDATE);
+    localStorage.removeItem(STORAGE_KEY_LAST_PROMPTED);
+  } catch {
+    /* ignore localStorage issues */
+  }
+  return {};
+}
+
 export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
   hasUpdate: false,
   currentVersion: CURRENT_VERSION,
@@ -71,6 +99,7 @@ export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
   isModalOpen: false,
   checkStatus: 'idle',
   statusMessage: null,
+  ...loadCachedUpdate(),
 
   checkForUpdate: async (force = false) => {
     // Only native platforms (Android APK) check for sideloaded app updates
@@ -148,8 +177,34 @@ export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
 
       const downloadUrl = apkAsset?.browser_download_url || data.html_url || DEFAULT_FALLBACK_APK_URL;
 
-      const dismissedTag = localStorage.getItem(STORAGE_KEY_DISMISSED_TAG);
-      const shouldOpenModal = isNewer && (force || isMandatory || dismissedTag !== rawTag);
+      let shouldOpenModal = false;
+      try {
+        if (isNewer) {
+          localStorage.setItem(
+            STORAGE_KEY_CACHED_UPDATE,
+            JSON.stringify({
+              latestVersion: latestVer || CURRENT_VERSION,
+              tagName: rawTag || `v${CURRENT_VERSION}`,
+              releaseNotes: body,
+              downloadUrl,
+              publishedAt: data.published_at,
+              isMandatory,
+            })
+          );
+          const lastPrompted = localStorage.getItem(STORAGE_KEY_LAST_PROMPTED);
+          const canDailyPrompt =
+            !lastPrompted || Date.now() - parseInt(lastPrompted, 10) >= CHECK_INTERVAL_MS;
+          shouldOpenModal = force || isMandatory || canDailyPrompt;
+          if (shouldOpenModal) {
+            localStorage.setItem(STORAGE_KEY_LAST_PROMPTED, Date.now().toString());
+          }
+        } else {
+          localStorage.removeItem(STORAGE_KEY_CACHED_UPDATE);
+          localStorage.removeItem(STORAGE_KEY_LAST_PROMPTED);
+        }
+      } catch {
+        shouldOpenModal = isNewer && (force || isMandatory);
+      }
 
       set({
         hasUpdate: isNewer,
@@ -181,10 +236,7 @@ export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
 
   dismissModal: () => {
     try {
-      const currentTag = get().tagName;
-      if (currentTag) {
-        localStorage.setItem(STORAGE_KEY_DISMISSED_TAG, currentTag);
-      }
+      localStorage.setItem(STORAGE_KEY_LAST_PROMPTED, Date.now().toString());
     } catch {
       /* ignore */
     }
