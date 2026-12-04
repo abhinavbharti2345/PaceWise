@@ -36,6 +36,13 @@ import { getCategoryMeta } from '../utils/categoryHelpers';
 import { formatCurrency as formatCurrencyUtil } from '../utils/currencyUtils';
 import { captureReceipt } from '../lib/receiptStorage';
 
+function getTimeGreeting(hour: number): { text: string; emoji: string } {
+  if (hour >= 5 && hour < 12) return { text: 'Good morning', emoji: '☀️' };
+  if (hour >= 12 && hour < 17) return { text: 'Good afternoon', emoji: '🌤️' };
+  if (hour >= 17 && hour < 23) return { text: 'Good evening', emoji: '🌙' };
+  return { text: 'Late night', emoji: '🦉' };
+}
+
 export function Dashboard() {
   const config = useStore((state) => state.config);
   const transactions = useStore((state) => state.transactions);
@@ -53,6 +60,17 @@ export function Dashboard() {
   const [isBillModalOpen, setIsBillModalOpen] = useState(false);
   const [isPersonModalOpen, setIsPersonModalOpen] = useState(false);
   const [isQuickFabOpen, setIsQuickFabOpen] = useState(false);
+  const [currentHour, setCurrentHour] = useState(() => new Date().getHours());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const h = new Date().getHours();
+      setCurrentHour((prev) => (prev === h ? prev : h));
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const greeting = getTimeGreeting(currentHour);
 
   useEffect(() => {
     if (!isQuickFabOpen) return;
@@ -159,7 +177,9 @@ export function Dashboard() {
       {/* Top Header */}
       <header>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--color-dark)] tracking-tight">Good day, {displayName} 👋</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--color-dark)] tracking-tight">
+            {greeting.text}, {displayName} {greeting.emoji}
+          </h1>
           <LiveClock />
         </div>
       </header>
