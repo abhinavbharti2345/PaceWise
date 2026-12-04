@@ -187,16 +187,16 @@ export function Dashboard() {
       {/* Row 1: Hero & Budget Stats */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 xl:gap-6">
         {/* Money Left Hero Card */}
-        <div className="lg:col-span-4 bg-gradient-to-br from-[#1c1c1e] via-[#2c1515] to-[#991b1b] rounded-3xl p-5 sm:p-6 text-white shadow-xl relative overflow-hidden flex flex-col justify-between min-h-[160px] sm:min-h-[220px]">
+        <div className="lg:col-span-4 bg-gradient-to-br from-rose-600/92 via-red-600/90 to-red-800/95 dark:from-[#1c1c1e]/85 dark:via-[#2c1515]/80 dark:to-[#991b1b]/85 backdrop-blur-xl backdrop-saturate-150 border border-white/40 dark:border-red-400/20 rounded-3xl p-5 sm:p-6 text-white shadow-[0_12px_32px_rgba(185,28,28,0.22),inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)] relative overflow-hidden flex flex-col justify-between min-h-[160px] sm:min-h-[220px]">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-red-200">
+            <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-red-50 dark:text-red-200">
               {stats.moneyLeft < 0 ? 'Budget Deficit' : 'Total Money Left'}
             </span>
             <button
               type="button"
               onClick={() => setIsDurationModalOpen(true)}
               title="Tap to change budget duration"
-              className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-red-200 bg-black/30 hover:bg-black/45 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full backdrop-blur-sm transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-white dark:text-red-200 bg-white/20 hover:bg-white/30 dark:bg-black/30 dark:hover:bg-black/45 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full backdrop-blur-sm transition-colors cursor-pointer"
             >
               <Calendar size={11} className="opacity-80" />
               <span>{stats.daysRemaining === 1 ? '1 day left' : `${stats.daysRemaining} days left`}</span>
@@ -206,11 +206,11 @@ export function Dashboard() {
             <h2 className="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight leading-none truncate">
               {stats.moneyLeft < 0 ? `-${formatCurrency(Math.abs(stats.moneyLeft))}` : formatCurrency(stats.moneyLeft)}
             </h2>
-            <p className="text-red-200 text-xs sm:text-sm mt-1 sm:mt-1.5 font-medium opacity-90 truncate">
+            <p className="text-red-50/90 dark:text-red-200 text-xs sm:text-sm mt-1 sm:mt-1.5 font-medium opacity-95 truncate">
               of {formatCurrency(stats.totalIncoming)} total budget
             </p>
             {toReceive > 0.005 && (
-              <div className="mt-2 sm:mt-2.5 inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 text-red-100 text-[10px] sm:text-xs font-semibold backdrop-blur-md shadow-sm max-w-full">
+              <div className="mt-2 sm:mt-2.5 inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/15 dark:bg-white/10 border border-white/25 dark:border-white/15 text-white dark:text-red-100 text-[10px] sm:text-xs font-semibold backdrop-blur-md shadow-sm max-w-full">
                 <span className="text-amber-300 shrink-0 text-xs">⚡</span>
                 <span className="leading-tight">
                   Effective: <strong className="text-white font-black">{potentialTotalMoneyLeft < 0 ? `-${formatCurrency(Math.abs(potentialTotalMoneyLeft))}` : formatCurrency(potentialTotalMoneyLeft)}</strong>{' '}
@@ -224,13 +224,13 @@ export function Dashboard() {
             )}
           </div>
           <div>
-            <div className="flex justify-between text-[10px] sm:text-[11px] text-red-200 font-semibold mb-1 sm:mb-1.5">
+            <div className="flex justify-between text-[10px] sm:text-[11px] text-red-50 dark:text-red-200 font-semibold mb-1 sm:mb-1.5">
               <span>Remaining Budget</span>
               <span>{heroProgressPercentage}%</span>
             </div>
-            <div className="w-full bg-black/40 rounded-full h-1.5 sm:h-2 overflow-hidden backdrop-blur-sm">
+            <div className="w-full bg-black/15 dark:bg-black/40 rounded-full h-1.5 sm:h-2 overflow-hidden backdrop-blur-sm">
               <div
-                className="bg-gradient-to-r from-red-400 to-white h-full rounded-full transition-all duration-1000"
+                className="bg-gradient-to-r from-white/80 to-white dark:from-red-400 dark:to-white h-full rounded-full transition-all duration-1000"
                 style={{ width: `${heroProgressPercentage}%` }}
               />
             </div>
@@ -240,14 +240,14 @@ export function Dashboard() {
         {/* Side-by-Side Container for Today's Budget & Carry Forward on Mobile / lg:contents on Desktop */}
         <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:contents">
           {/* Today's Budget Card */}
-          <div className="lg:col-span-4 rounded-3xl p-4 sm:p-6 flex flex-col justify-between min-w-0 text-white shadow-xl relative overflow-hidden bg-gradient-to-br from-[#121624] via-[#16233b] to-[#1d4ed8] min-h-[160px] sm:min-h-[220px]">
+          <div className="lg:col-span-4 rounded-3xl p-4 sm:p-6 flex flex-col justify-between min-w-0 text-white backdrop-blur-xl backdrop-saturate-150 border border-white/40 dark:border-blue-400/20 shadow-[0_12px_32px_rgba(29,78,216,0.22),inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)] relative overflow-hidden bg-gradient-to-br from-blue-600/92 via-blue-700/90 to-indigo-800/95 dark:from-[#121624]/85 dark:via-[#16233b]/80 dark:to-[#1d4ed8]/85 min-h-[160px] sm:min-h-[220px]">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-blue-200 truncate">
+                <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-blue-50 dark:text-blue-200 truncate">
                   Today's Budget
                 </span>
                 {stats.isOverspent && (
-                  <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 bg-red-500/20 text-red-200 border border-red-400/40 backdrop-blur-sm">
+                  <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 bg-red-500/25 dark:bg-red-500/20 text-white dark:text-red-200 border border-white/30 dark:border-red-400/40 backdrop-blur-sm">
                     <AlertTriangle size={10} /> Over
                   </span>
                 )}
@@ -256,11 +256,11 @@ export function Dashboard() {
                 <h3 className="text-xl sm:text-3xl font-black text-white leading-none truncate">
                   {formatCurrency(Math.max(0, stats.todaysAvailable - stats.spentToday))}
                 </h3>
-                <p className="text-blue-200/90 text-[9px] sm:text-xs font-semibold mt-1 truncate">
+                <p className="text-blue-50/90 dark:text-blue-200/90 text-[9px] sm:text-xs font-semibold mt-1 truncate">
                   left to spend (of {formatCurrency(stats.todaysAvailable)})
                 </p>
                 {toReceive > 0 && (
-                  <div className="mt-1.5 sm:mt-2.5 inline-flex items-center gap-1 sm:gap-1.5 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl bg-white/10 border border-white/15 text-blue-100 text-[8.5px] sm:text-[11px] font-semibold backdrop-blur-md max-w-full truncate shadow-sm">
+                  <div className="mt-1.5 sm:mt-2.5 inline-flex items-center gap-1 sm:gap-1.5 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl bg-white/15 dark:bg-white/10 border border-white/25 dark:border-white/15 text-white dark:text-blue-100 text-[8.5px] sm:text-[11px] font-semibold backdrop-blur-md max-w-full truncate shadow-sm">
                     <span className="text-amber-300 shrink-0 text-[10px] sm:text-xs">⚡</span>
                     <span className="truncate">
                       Effective: <strong className="text-white font-black">{formatCurrency(potentialRepaidTodaysLeft)}</strong>
@@ -275,30 +275,30 @@ export function Dashboard() {
               </div>
             </div>
 
-            <div className="mt-3 sm:mt-6 pt-2.5 sm:pt-4 border-t border-blue-700/40 flex items-end justify-between min-w-0">
+            <div className="mt-3 sm:mt-6 pt-2.5 sm:pt-4 border-t border-white/20 dark:border-blue-700/40 flex items-end justify-between min-w-0">
               <div className="min-w-0">
-                <p className="text-[9px] sm:text-xs font-bold text-blue-200/80 uppercase truncate">Spent today</p>
+                <p className="text-[9px] sm:text-xs font-bold text-blue-50/85 dark:text-blue-200/80 uppercase truncate">Spent today</p>
                 <p className={cn(
                   "text-xs sm:text-lg font-black mt-0.5 leading-none truncate",
-                  stats.isOverspent ? "text-red-300" : "text-white"
+                  stats.isOverspent ? "text-red-200 dark:text-red-300" : "text-white"
                 )}>
                   {formatCurrency(stats.spentToday)}
                 </p>
-                <p className="text-[9px] sm:text-[10px] text-blue-200/80 mt-0.5 truncate font-medium">
+                <p className="text-[9px] sm:text-[10px] text-blue-50/85 dark:text-blue-200/80 mt-0.5 truncate font-medium">
                   {spentPercent}% used
                 </p>
               </div>
 
               <div className="text-right min-w-0 pl-1 flex flex-col justify-end">
-                <p className="text-[9px] sm:text-xs font-bold text-blue-200/90 truncate leading-tight">
-                  Pace: <span className="font-black text-white">{formatCurrency(stats.remainingDailyPace)}</span><span className="text-[8px] sm:text-[10px] font-normal text-blue-200/70">/d</span>
+                <p className="text-[9px] sm:text-xs font-bold text-blue-50/90 dark:text-blue-200/90 truncate leading-tight">
+                  Pace: <span className="font-black text-white">{formatCurrency(stats.remainingDailyPace)}</span><span className="text-[8px] sm:text-[10px] font-normal text-blue-100/80 dark:text-blue-200/70">/d</span>
                 </p>
                 {toReceive > 0 && (
                   <p className="text-[8px] sm:text-[10px] text-amber-200/95 mt-0.5 truncate font-semibold leading-tight">
                     ⚡ {formatCurrency(potentialRepaidPace)}/d <span className="hidden sm:inline font-normal opacity-90">effective</span>
                   </p>
                 )}
-                <p className="text-[8px] sm:text-[10px] text-blue-200/80 mt-0.5 truncate font-medium leading-tight">
+                <p className="text-[8px] sm:text-[10px] text-blue-50/85 dark:text-blue-200/80 mt-0.5 truncate font-medium leading-tight">
                   Base: {formatCurrency(stats.baseDailyBudget)}
                 </p>
               </div>
@@ -308,10 +308,10 @@ export function Dashboard() {
           {/* Carry Forward Card */}
           <div
             className={cn(
-              "lg:col-span-4 rounded-3xl p-4 sm:p-6 flex flex-col justify-between min-w-0 text-white shadow-xl relative overflow-hidden min-h-[160px] sm:min-h-[220px]",
+              "lg:col-span-4 rounded-3xl p-4 sm:p-6 flex flex-col justify-between min-w-0 text-white backdrop-blur-xl backdrop-saturate-150 border border-white/40 relative overflow-hidden min-h-[160px] sm:min-h-[220px]",
               stats.carryForward >= 0
-                ? "bg-gradient-to-br from-[#151c17] via-[#143222] to-[#047857]"
-                : "bg-gradient-to-br from-[#1c1c1e] via-[#2d1515] to-[#7f1d1d]"
+                ? "bg-gradient-to-br from-emerald-600/92 via-emerald-700/90 to-teal-800/95 dark:from-[#151c17]/85 dark:via-[#143222]/80 dark:to-[#047857]/85 dark:border-emerald-400/20 shadow-[0_12px_32px_rgba(4,120,87,0.22),inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]"
+                : "bg-gradient-to-br from-rose-600/92 via-red-600/90 to-red-800/95 dark:from-[#1c1c1e]/85 dark:via-[#2d1515]/80 dark:to-[#7f1d1d]/85 dark:border-red-400/20 shadow-[0_12px_32px_rgba(185,28,28,0.22),inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]"
             )}
           >
             <div className="relative z-10 h-full flex flex-col justify-between min-w-0">
@@ -319,15 +319,15 @@ export function Dashboard() {
                 <div className="flex items-center justify-between min-w-0">
                   <span className={cn(
                     "text-xs sm:text-sm font-extrabold uppercase tracking-wide truncate",
-                    stats.carryForward >= 0 ? "text-emerald-200" : "text-red-200"
+                    stats.carryForward >= 0 ? "text-emerald-50 dark:text-emerald-200" : "text-red-50 dark:text-red-200"
                   )}>
                     Carry Forward
                   </span>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {stats.carryForward >= 0 ? (
-                      <TrendingUp size={18} className="sm:w-5 sm:h-5 text-emerald-300 shrink-0" />
+                      <TrendingUp size={18} className="sm:w-5 sm:h-5 text-emerald-100 dark:text-emerald-300 shrink-0" />
                     ) : (
-                      <TrendingDown size={18} className="sm:w-5 sm:h-5 text-red-300 shrink-0" />
+                      <TrendingDown size={18} className="sm:w-5 sm:h-5 text-red-100 dark:text-red-300 shrink-0" />
                     )}
                   </div>
                 </div>
@@ -337,7 +337,7 @@ export function Dashboard() {
                   </h3>
                   <p className={cn(
                     "text-[9px] sm:text-xs font-semibold mt-1 truncate",
-                    stats.carryForward >= 0 ? "text-emerald-200/90" : "text-red-200/90"
+                    stats.carryForward >= 0 ? "text-emerald-50/90 dark:text-emerald-200/90" : "text-red-50/90 dark:text-red-200/90"
                   )}>
                     {stats.carryForward >= 0 ? "Saved from previous days" : "Overspent from previous days"}
                   </p>
@@ -348,13 +348,13 @@ export function Dashboard() {
               <div
                 className={cn(
                   "mt-3 sm:mt-6 pt-2.5 sm:pt-4 border-t flex items-end justify-between min-w-0",
-                  stats.carryForward >= 0 ? "border-emerald-700/40" : "border-red-800/40"
+                  stats.carryForward >= 0 ? "border-white/20 dark:border-emerald-700/40" : "border-white/20 dark:border-red-800/40"
                 )}
               >
                 <div className="min-w-0">
                   <p className={cn(
                     "text-[9px] sm:text-xs font-bold uppercase truncate",
-                    stats.carryForward >= 0 ? "text-emerald-200/80" : "text-red-200/80"
+                    stats.carryForward >= 0 ? "text-emerald-50/85 dark:text-emerald-200/80" : "text-red-50/85 dark:text-red-200/80"
                   )}>
                     Runway Cushion
                   </p>
@@ -363,7 +363,7 @@ export function Dashboard() {
                   </p>
                   <p className={cn(
                     "text-[9px] sm:text-[10px] mt-0.5 truncate font-medium",
-                    stats.carryForward >= 0 ? "text-emerald-200/80" : "text-red-200/80"
+                    stats.carryForward >= 0 ? "text-emerald-50/85 dark:text-emerald-200/80" : "text-red-50/85 dark:text-red-200/80"
                   )}>
                     {paceDiff >= 0 ? `${paceBoostFormatted} boost` : `${paceBoostFormatted} drag`}
                   </p>
@@ -372,13 +372,13 @@ export function Dashboard() {
                 <div className="text-right min-w-0 pl-1 flex flex-col justify-end">
                   <p className={cn(
                     "text-[9px] sm:text-xs font-bold truncate leading-tight",
-                    stats.carryForward >= 0 ? "text-emerald-200/90" : "text-red-200/90"
+                    stats.carryForward >= 0 ? "text-emerald-50/90 dark:text-emerald-200/90" : "text-red-50/90 dark:text-red-200/90"
                   )}>
                     <span className="font-black text-white">{stats.remainingDailyPace >= stats.baseDailyBudget ? '🟢 Ahead' : '🔴 Behind'}</span>
                   </p>
                   <p className={cn(
                     "text-[8px] sm:text-[10px] mt-0.5 truncate font-medium leading-tight",
-                    stats.carryForward >= 0 ? "text-emerald-200/80" : "text-red-200/80"
+                    stats.carryForward >= 0 ? "text-emerald-50/85 dark:text-emerald-200/80" : "text-red-50/85 dark:text-red-200/80"
                   )}>
                     Base: {formatCurrency(stats.baseDailyBudget)}
                   </p>
