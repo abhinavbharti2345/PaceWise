@@ -176,7 +176,7 @@ export function AppLayout() {
                   referrerPolicy="no-referrer"
                   onError={() => setFailedAvatarUrl(profile.avatarUrl)}
                   className={cn(
-                    'w-6 h-6 rounded-full object-cover border-2 transition-all',
+                    'w-8 h-8 rounded-full object-cover border-2 transition-all',
                     isActive ? 'border-[var(--color-primary)] dark:border-white scale-105' : 'border-transparent opacity-90'
                   )}
                 />
