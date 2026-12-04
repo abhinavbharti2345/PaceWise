@@ -240,7 +240,7 @@ export function People() {
       </div>
 
       {/* Floating Action Button (FAB) for Quick Split */}
-      <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] right-4 sm:right-6 z-40 animate-in fade-in slide-in-from-bottom-4 duration-300">
+      <div className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-4 sm:right-6 z-40 animate-in fade-in slide-in-from-bottom-4 duration-300">
         <button
           type="button"
           onClick={() => setIsSplitModalOpen(true)}

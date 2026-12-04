@@ -111,14 +111,19 @@ export async function flushPendingSyncQueue(): Promise<{ flushedCount: number; d
             if (error) throw error;
           }
         } else if (item.action === 'update') {
-          let q = supabase.from(item.table).update(item.payload);
-          if (item.match) {
-            for (const [k, v] of Object.entries(item.match)) {
-              q = q.eq(k, v);
+          if (item.table === 'notes' && item.payload?.id && item.payload?.user_id) {
+            const { error } = await supabase.from(item.table).upsert(item.payload, { onConflict: 'id' });
+            if (error) throw error;
+          } else {
+            let q = supabase.from(item.table).update(item.payload);
+            if (item.match) {
+              for (const [k, v] of Object.entries(item.match)) {
+                q = q.eq(k, v);
+              }
             }
+            const { error } = await q;
+            if (error) throw error;
           }
-          const { error } = await q;
-          if (error) throw error;
         } else if (item.action === 'delete') {
           let q = supabase.from(item.table).delete();
           if (item.match) {

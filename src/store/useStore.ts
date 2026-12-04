@@ -228,13 +228,17 @@ function dispatchCloudSync(
   if (action === 'insert') {
     req = supabase.from(table).insert(payload);
   } else if (action === 'update') {
-    let q = supabase.from(table).update(payload);
-    if (match) {
-      for (const [k, v] of Object.entries(match)) {
-        q = q.eq(k, v);
+    if (table === 'notes' && payload?.id && payload?.user_id) {
+      req = supabase.from(table).upsert(payload, { onConflict: 'id' });
+    } else {
+      let q = supabase.from(table).update(payload);
+      if (match) {
+        for (const [k, v] of Object.entries(match)) {
+          q = q.eq(k, v);
+        }
       }
+      req = q;
     }
-    req = q;
   } else if (action === 'delete') {
     let q = supabase.from(table).delete();
     if (match) {
@@ -1299,17 +1303,27 @@ export const useStore = create<AppState>()(
           ),
         }));
 
-        if (user?.id) {
-          const payload: Record<string, any> = { updated_at: now };
-          if (updates.title !== undefined) payload.title = updates.title.trim();
-          if (updates.content !== undefined) payload.content = updates.content;
-          if (updates.color !== undefined) payload.color = updates.color;
-          if (updates.isPinned !== undefined) payload.is_pinned = updates.isPinned;
-
-          dispatchCloudSync('update', 'notes', `note_upd_${id}`, payload, {
-            id,
-            user_id: user.id,
-          });
+        const updatedNote = (get().notes || []).find((n) => n.id === id);
+        if (user?.id && updatedNote) {
+          dispatchCloudSync(
+            'update',
+            'notes',
+            `note_upd_${id}`,
+            {
+              id: updatedNote.id,
+              user_id: user.id,
+              title: updatedNote.title,
+              content: updatedNote.content,
+              color: updatedNote.color,
+              is_pinned: updatedNote.isPinned,
+              created_at: updatedNote.createdAt,
+              updated_at: updatedNote.updatedAt,
+            },
+            {
+              id,
+              user_id: user.id,
+            }
+          );
         }
       },
 

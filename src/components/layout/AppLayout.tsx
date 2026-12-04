@@ -117,47 +117,67 @@ export function AppLayout() {
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-gray-light)] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_rgba(20,23,26,0.08)] z-30">
-        <div className="flex items-center justify-around px-1 sm:px-2 py-1 sm:py-1.5">
+      {/* Mobile Floating Pill Bottom Navigation (Instagram-style Option A + Glassmorphism) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] left-3.5 right-3.5 z-30 rounded-full bg-white/65 dark:bg-neutral-900/60 backdrop-blur-2xl backdrop-saturate-150 border border-white/50 dark:border-white/15 shadow-[0_8px_32px_rgba(0,0,0,0.18),inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[0_10px_34px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.18)]"
+      >
+        <div className="flex items-center justify-between px-2 py-1.5 gap-1">
           {navItems.map((item) => (
             <NavLink
               key={item.name}
               to={item.path}
+              aria-label={item.name}
+              title={item.name}
               className={({ isActive }) =>
                 cn(
-                  'flex flex-col items-center py-1 px-1.5 sm:px-3 rounded-xl gap-0.5 sm:gap-1 transition-all shrink-0',
+                  'flex-1 flex items-center justify-center h-11 rounded-full transition-all duration-200 active:scale-95',
                   isActive
-                    ? 'text-[var(--color-primary)] font-bold'
-                    : 'text-[var(--color-gray-dark)] font-medium'
+                    ? 'bg-white/75 dark:bg-white/16 text-[var(--color-dark)] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_10px_rgba(0,0,0,0.28)]'
+                    : 'text-[var(--color-gray-dark)] hover:text-[var(--color-dark)]'
                 )
               }
             >
               {({ isActive }) => (
-                <>
-                  <item.icon size={20} className="sm:w-[22px] sm:h-[22px]" strokeWidth={isActive ? 2.5 : 2} />
-                  <span className="text-[9px] sm:text-[10px] font-bold">{item.name}</span>
-                </>
+                <item.icon
+                  size={21}
+                  strokeWidth={isActive ? 2.4 : 1.9}
+                  className={cn('transition-transform', isActive && 'scale-105 text-[var(--color-primary)] dark:text-white')}
+                />
               )}
             </NavLink>
           ))}
           <NavLink
             to="/profile"
+            aria-label="Profile"
+            title="Profile"
             className={({ isActive }) =>
               cn(
-                'flex flex-col items-center py-1 px-1.5 sm:px-3 rounded-xl gap-0.5 sm:gap-1 transition-all shrink-0',
+                'flex-1 flex items-center justify-center h-11 rounded-full transition-all duration-200 active:scale-95',
                 isActive
-                  ? 'text-[var(--color-primary)] font-bold'
-                  : 'text-[var(--color-gray-dark)] font-medium'
+                  ? 'bg-white/75 dark:bg-white/16 text-[var(--color-dark)] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_10px_rgba(0,0,0,0.28)]'
+                  : 'text-[var(--color-gray-dark)] hover:text-[var(--color-dark)]'
               )
             }
           >
-            {({ isActive }) => (
-              <>
-                <User size={20} className="sm:w-[22px] sm:h-[22px]" strokeWidth={isActive ? 2.5 : 2} />
-                <span className="text-[9px] sm:text-[10px] font-bold">Profile</span>
-              </>
-            )}
+            {({ isActive }) =>
+              profile?.avatarUrl ? (
+                <img
+                  src={profile.avatarUrl}
+                  alt="Profile"
+                  className={cn(
+                    'w-6 h-6 rounded-full object-cover border-2 transition-all',
+                    isActive ? 'border-[var(--color-primary)] dark:border-white scale-105' : 'border-transparent opacity-90'
+                  )}
+                />
+              ) : (
+                <User
+                  size={21}
+                  strokeWidth={isActive ? 2.4 : 1.9}
+                  className={cn('transition-transform', isActive && 'scale-105 text-[var(--color-primary)] dark:text-white')}
+                />
+              )
+            }
           </NavLink>
         </div>
       </nav>
