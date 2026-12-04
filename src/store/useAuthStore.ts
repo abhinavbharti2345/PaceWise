@@ -48,7 +48,7 @@ async function fetchAndSetProfile(user: User) {
       profile: {
         displayName,
         email: profileRow?.email || user.email || null,
-        avatarUrl: user.user_metadata?.avatar_url || null,
+        avatarUrl: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
       },
     });
   } catch (err) {
@@ -58,7 +58,7 @@ async function fetchAndSetProfile(user: User) {
       profile: {
         displayName: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'User',
         email: user.email || null,
-        avatarUrl: user.user_metadata?.avatar_url || null,
+        avatarUrl: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
       },
     });
   }

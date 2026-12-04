@@ -67,6 +67,7 @@ export function Profile() {
   // propagated yet (React batching gap on rapid double-click or double-tap).
   const isRunning = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -253,8 +254,14 @@ export function Profile() {
           {/* Profile Header section */}
           <div className="flex flex-row items-center gap-4 sm:gap-6">
             <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-red-500 to-amber-500 rounded-full flex items-center justify-center font-bold text-white text-2xl sm:text-3xl shadow-md shrink-0 overflow-hidden border-2 sm:border-4 border-white dark:border-[var(--color-surface)]">
-              {profile?.avatarUrl ? (
-                <img src={profile.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+              {profile?.avatarUrl && failedAvatarUrl !== profile.avatarUrl ? (
+                <img
+                  src={profile.avatarUrl}
+                  alt="Avatar"
+                  referrerPolicy="no-referrer"
+                  onError={() => setFailedAvatarUrl(profile.avatarUrl)}
+                  className="w-full h-full object-cover"
+                />
               ) : (
                 displayInitial
               )}

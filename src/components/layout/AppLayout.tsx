@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useState } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 import { LayoutDashboard, ArrowRightLeft, Users, PieChart, User, Palmtree } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
@@ -29,6 +29,8 @@ export function AppLayout() {
   const transactions = useStore((state) => state.transactions);
   const profile = useAuthStore((state) => state.profile);
   const user = useAuthStore((state) => state.user);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const showAvatar = Boolean(profile?.avatarUrl && failedAvatarUrl !== profile.avatarUrl);
   const todayDateStr = useCurrentDate();
 
   useHardwareBackButton();
@@ -91,8 +93,14 @@ export function AppLayout() {
             }
           >
             <div className="w-9 h-9 bg-gradient-to-br from-red-500 to-amber-500 rounded-full flex items-center justify-center font-bold text-white text-sm shadow-sm shrink-0 overflow-hidden">
-              {profile?.avatarUrl ? (
-                <img src={profile.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+              {showAvatar && profile?.avatarUrl ? (
+                <img
+                  src={profile.avatarUrl}
+                  alt="Avatar"
+                  referrerPolicy="no-referrer"
+                  onError={() => setFailedAvatarUrl(profile.avatarUrl)}
+                  className="w-full h-full object-cover"
+                />
               ) : (
                 (profile?.displayName || user?.email || 'U').charAt(0).toUpperCase()
               )}
@@ -161,10 +169,12 @@ export function AppLayout() {
             }
           >
             {({ isActive }) =>
-              profile?.avatarUrl ? (
+              showAvatar && profile?.avatarUrl ? (
                 <img
                   src={profile.avatarUrl}
                   alt="Profile"
+                  referrerPolicy="no-referrer"
+                  onError={() => setFailedAvatarUrl(profile.avatarUrl)}
                   className={cn(
                     'w-6 h-6 rounded-full object-cover border-2 transition-all',
                     isActive ? 'border-[var(--color-primary)] dark:border-white scale-105' : 'border-transparent opacity-90'

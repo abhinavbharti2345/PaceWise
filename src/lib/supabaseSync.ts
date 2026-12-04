@@ -265,7 +265,7 @@ export function useSupabaseSync() {
             profile: {
               displayName,
               email: user.email || null,
-              avatarUrl: user.user_metadata?.avatar_url || null,
+              avatarUrl: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
             },
           });
         } else {
@@ -273,7 +273,7 @@ export function useSupabaseSync() {
             profile: {
               displayName: existingProfile.display_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
               email: existingProfile.email || user.email || null,
-              avatarUrl: user.user_metadata?.avatar_url || null,
+              avatarUrl: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
             },
           });
         }
