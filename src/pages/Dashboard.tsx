@@ -187,7 +187,7 @@ export function Dashboard() {
       {/* Row 1: Hero & Budget Stats */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 xl:gap-6">
         {/* Money Left Hero Card */}
-        <div className="lg:col-span-4 bg-gradient-to-br from-rose-600/92 via-red-600/90 to-red-800/95 dark:from-[#1c1c1e]/85 dark:via-[#2c1515]/80 dark:to-[#991b1b]/85 backdrop-blur-xl backdrop-saturate-150 border border-white/40 dark:border-red-400/20 rounded-3xl p-5 sm:p-6 text-white shadow-[0_12px_32px_rgba(185,28,28,0.22),inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)] relative overflow-hidden flex flex-col justify-between min-h-[160px] sm:min-h-[220px]">
+        <div className="lg:col-span-4 bg-gradient-to-br from-rose-700/95 via-red-700/92 to-red-900/95 dark:from-[#1c1c1e]/85 dark:via-[#2c1515]/80 dark:to-[#991b1b]/85 backdrop-blur-xl backdrop-saturate-150 rounded-3xl p-5 sm:p-6 text-white shadow-[0_12px_32px_rgba(185,28,28,0.22)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] relative overflow-hidden flex flex-col justify-between min-h-[160px] sm:min-h-[220px]">
           <div className="flex justify-between items-start">
             <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-red-50 dark:text-red-200">
               {stats.moneyLeft < 0 ? 'Budget Deficit' : 'Total Money Left'}
@@ -240,7 +240,7 @@ export function Dashboard() {
         {/* Side-by-Side Container for Today's Budget & Carry Forward on Mobile / lg:contents on Desktop */}
         <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:contents">
           {/* Today's Budget Card */}
-          <div className="lg:col-span-4 rounded-3xl p-4 sm:p-6 flex flex-col justify-between min-w-0 text-white backdrop-blur-xl backdrop-saturate-150 border border-white/40 dark:border-blue-400/20 shadow-[0_12px_32px_rgba(29,78,216,0.22),inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)] relative overflow-hidden bg-gradient-to-br from-blue-600/92 via-blue-700/90 to-indigo-800/95 dark:from-[#121624]/85 dark:via-[#16233b]/80 dark:to-[#1d4ed8]/85 min-h-[160px] sm:min-h-[220px]">
+          <div className="lg:col-span-4 rounded-3xl p-4 sm:p-6 flex flex-col justify-between min-w-0 text-white backdrop-blur-xl backdrop-saturate-150 shadow-[0_12px_32px_rgba(29,78,216,0.22)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] relative overflow-hidden bg-gradient-to-br from-blue-700/95 via-blue-800/92 to-indigo-950/95 dark:from-[#121624]/85 dark:via-[#16233b]/80 dark:to-[#1d4ed8]/85 min-h-[160px] sm:min-h-[220px]">
             <div>
               <div className="flex items-center justify-between">
                 <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-blue-50 dark:text-blue-200 truncate">
@@ -308,10 +308,10 @@ export function Dashboard() {
           {/* Carry Forward Card */}
           <div
             className={cn(
-              "lg:col-span-4 rounded-3xl p-4 sm:p-6 flex flex-col justify-between min-w-0 text-white backdrop-blur-xl backdrop-saturate-150 border border-white/40 relative overflow-hidden min-h-[160px] sm:min-h-[220px]",
+              "lg:col-span-4 rounded-3xl p-4 sm:p-6 flex flex-col justify-between min-w-0 text-white backdrop-blur-xl backdrop-saturate-150 relative overflow-hidden min-h-[160px] sm:min-h-[220px]",
               stats.carryForward >= 0
-                ? "bg-gradient-to-br from-emerald-600/92 via-emerald-700/90 to-teal-800/95 dark:from-[#151c17]/85 dark:via-[#143222]/80 dark:to-[#047857]/85 dark:border-emerald-400/20 shadow-[0_12px_32px_rgba(4,120,87,0.22),inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]"
-                : "bg-gradient-to-br from-rose-600/92 via-red-600/90 to-red-800/95 dark:from-[#1c1c1e]/85 dark:via-[#2d1515]/80 dark:to-[#7f1d1d]/85 dark:border-red-400/20 shadow-[0_12px_32px_rgba(185,28,28,0.22),inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.16)]"
+                ? "bg-gradient-to-br from-emerald-700/95 via-emerald-800/92 to-teal-950/95 dark:from-[#151c17]/85 dark:via-[#143222]/80 dark:to-[#047857]/85 shadow-[0_12px_32px_rgba(4,120,87,0.22)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+                : "bg-gradient-to-br from-rose-700/95 via-red-700/92 to-red-900/95 dark:from-[#1c1c1e]/85 dark:via-[#2d1515]/80 dark:to-[#7f1d1d]/85 shadow-[0_12px_32px_rgba(185,28,28,0.22)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
             )}
           >
             <div className="relative z-10 h-full flex flex-col justify-between min-w-0">
